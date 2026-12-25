@@ -79,12 +79,15 @@ function pesaEntrada(st, nota, media) {
   let w = nota > 0 ? (nota - media) / 14 + .45 : st === 'COMPLETED' || st === 'REPEATING' ? .6 : st === 'CURRENT' ? .55 : .1;
   if (st === 'DROPPED') w = Math.min(w, nota ? .1 : -.6) - .4; if (st === 'REPEATING') w += .5; return Math.max(-1.6, Math.min(2.2, w)) }
 function fechaPerfil(p, itens) { // itens: {m, st, nota}
+  itens = [...itens]; const mih = le('mihon', []), naLista = new Set([...(p.ids || []), ...(p.mal || [])]), por = new Map(itens.map(x => [x.m.id, x])); let novas = 0;
+  for (const e of mih) { const y = e.m.id && por.get(e.m.id); if (!e.m.id || !naLista.has(e.m.id) && !naLista.has('M' + e.m.idMal)) novas++; if (!y) itens.push({ m: e.m, w: e.w }); else if (!y.nota) y.w = Math.abs(e.w) > .4 ? e.w : undefined }
+  if (mih.length) { p.ids = [...new Set([...(p.ids || []), ...mih.map(e => e.m.id).filter(Boolean)])]; p.total = (p.total || 0) + novas; p.mihon = { n: mih.length, achadas: mih.filter(e => e.m.id).length } }
   const ns = itens.filter(x => x.nota > 0).map(x => x.nota), media = ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : 70;
-  const l = itens.map(x => enxuga(x.m, pesaEntrada(x.st, x.nota, media))).filter(x => x.w), s = {}, tot = {}; let soma = 0;
-  for (const x of l) { soma += Math.abs(x.w); for (const [k, r] of [...x.g.map(g => [g, 70]), ...x.x]) { s[k] = (s[k] || 0) + x.w * r / 100; tot[k] = (tot[k] || 0) + r / 100 } }
+  const l = itens.map(x => enxuga(x.m, x.w ?? pesaEntrada(x.st, x.nota, media))).filter(x => x.w), s = {}, tot = {}; let soma = 0;
+  for (const x of l) { soma += Math.abs(x.w); for (const [k, r] of [...x.g.map(g => [g, 70]), ...x.x]) { if (/^(Full Color|Long Strip)$/.test(k)) continue; s[k] = (s[k] || 0) + x.w * r / 100; tot[k] = (tot[k] || 0) + r / 100 } }
   const n = l.length || 1; p.aff = {};
   for (const k in s) { if (l.length > 12 && tot[k] < 1.2) continue; p.aff[k] = +(s[k] / (tot[k] + 2.5) * Math.min(1.5, .55 + Math.log2(1 + tot[k]) / Math.log2(2 + n) * 1.1)).toFixed(3) }
-  p.amadas = l.filter(x => x.w > .3).sort((a, b) => b.w - a.w).slice(0, 160).map(x => ({ i: x.i, t: x.t, k: x.k, w: x.w, x: [...x.g, ...x.x.filter(t => t[1] >= 65).map(t => t[0])].slice(0, 12) }));
+  p.amadas = l.filter(x => x.i && x.w > .3).sort((a, b) => b.w - a.w).slice(0, 160).map(x => ({ i: x.i, t: x.t, k: x.k, w: x.w, x: [...x.g, ...x.x.filter(t => t[1] >= 65).map(t => t[0])].slice(0, 12) }));
   p.quando = Date.now(); return p }
 function aplicaPerfil(p) { perfil = p; poe('perfil', p); aff = { ...(p?.aff || {}) }; conhecidas = new Set(p?.ids || []); malConhecidas = new Set(p?.mal || []); amadas = p?.amadas || []; zeraReserva();
   for (const id in marcas) { const a = marcas[id]; if (a.f !== 'K') for (const k of a.x || []) aff[k] = (aff[k] || 0) + (a.f === 'Q' ? .06 : -.09) }
@@ -97,12 +100,13 @@ async function perfilAniList(nome, meu = false) {
   if (!itens.size) throw new ErroApi('Essa lista está vazia. Escolha outro jeito de começar.', 1);
   return fechaPerfil({ nome: dono, de: meu ? 'login' : 'anilist', total: itens.size, ids: [...itens.keys()] }, [...itens.values()]) }
 async function perfilMal(arquivos, progresso) {
-  const lidos = [];
+  const lidos = [], backups = [];
   for (const a of arquivos) {
     let b; try { b = await a.arrayBuffer() } catch { throw new ErroApi(`Não consegui abrir “${a.name}”. Se ele está no Google Drive, baixe para o aparelho e escolha de novo.`, 1) }
     try { for (let i = 0, u = new Uint8Array(b); i < 2 && u[0] === 31 && u[1] === 139; i++, u = new Uint8Array(b)) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() } catch { throw new ErroApi(`“${a.name}” parece incompleto. Exporte ou baixe o arquivo de novo.`, 1) }
-    const x = new TextDecoder().decode(b); if (!/<myanimelist/i.test(x)) throw new ErroApi(`“${a.name}” não é uma lista exportada do MyAnimeList. O nome costuma começar com animelist ou mangalist.`, 1);
+    const x = new TextDecoder().decode(b); if (!/<myanimelist/i.test(x)) { const l = leBackup(new Uint8Array(b)); if (!l?.length) throw new ErroApi(`Não reconheci “${a.name}”. Aqui entram a lista exportada do MyAnimeList e o backup do Mihon (.tachibk).`, 1); backups.push(...l); continue }
     for (const [, no, c] of x.matchAll(/<(anime|manga)>([\s\S]*?)<\/\1>/g)) { const v = t => new RegExp(`<${t}>\\s*(?:<!\\[CDATA\\[)?([^<\\]]*)`).exec(c)?.[1].trim() || '', id = +(v('series_animedb_id') || v('manga_mangadb_id') || v('series_mangadb_id')), st = v('my_status').toLowerCase(); if (id) lidos.push([no === 'anime' ? 'A' : 'M', id, (+v('my_score') || 0) * 10, /plan/.test(st) ? 'P' : /drop/.test(st) ? 'D' : /complet/.test(st) ? 'C' : /hold/.test(st) ? 'H' : 'L']) } }
+  if (backups.length) { await perfilMihon(backups, progresso); if (!lidos.length) return refazBase(progresso) }
   // guarda o que já veio: quem manda anime e mangá em momentos diferentes não perde o primeiro
   const tipos = new Set(lidos.map(e => e[0])), todas = [...le('mal', []).filter(e => !tipos.has(e[0])), ...lidos], ST = { P: 'PLANNING', D: 'DROPPED', C: 'COMPLETED', H: 'PAUSED', L: 'CURRENT' };
   const ent = todas.map(([t, id, nota, s]) => ({ t: t === 'A' ? 'ANIME' : 'MANGA', id, nota, st: ST[s] }));
@@ -113,6 +117,56 @@ async function perfilMal(arquivos, progresso) {
     for (let i = 0; i < l.length; i += 50) { progresso(`Lendo o seu gosto: ${itens.length} de ${uteis.length} obras.`); const d = await api(`query($i:[Int],$t:MediaType){Page(perPage:50){media(idMal_in:$i,type:$t){${LEVE}}}}`, { i: l.slice(i, i + 50).map(e => e.id), t }); for (const m of d.Page.media) { const e = por.get(m.idMal); if (e) itens.push({ m, st: e.st, nota: e.nota }) } } }
   poe('mal', todas);
   return fechaPerfil({ nome: 'Lista do MyAnimeList', de: 'mal', tipos: [...new Set(todas.map(e => e[0]))].join(''), total: ent.length, ids: itens.map(x => x.m.id), mal: ent.map(e => e.t[0] + e.id) }, itens) }
+
+/* ---------- backup do Mihon (e de quem usa o mesmo formato, como o Suwayomi) ---------- */
+const liso = s => (s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’'`]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+/* leitor mínimo de protobuf: devolve pares [campo, valor] */
+function campos(b) {
+  const o = [], d = new DataView(b.buffer, b.byteOffset, b.byteLength); let p = 0;
+  const num = () => { let r = 0, m = 1, x; do { if (p >= b.length) throw 0; x = b[p++]; r += (x & 127) * m; m *= 128 } while (x & 128); return r };
+  while (p < b.length) { const k = num(), n = Math.floor(k / 8), t = k % 8; if (!n) throw 0; if (t === 0) o.push([n, num()]); else if (t === 2) { const l = num(); if (p + l > b.length) throw 0; o.push([n, b.subarray(p, p + l)]); p += l } else if (t === 5) { o.push([n, d.getFloat32(p, true)]); p += 4 } else if (t === 1) { o.push([n, d.getFloat64(p, true)]); p += 8 } else throw 0 }
+  return o }
+function leBackup(b) {
+  try {
+    const dec = new TextDecoder(), txt = v => v instanceof Uint8Array ? dec.decode(v) : '', tudo = campos(b), cats = tudo.filter(c => c[0] === 2).map(c => { const f = campos(c[1]), g = n => f.find(x => x[0] === n)?.[1]; return { n: txt(g(1)), o: g(2) || 0 } });
+    return tudo.filter(c => c[0] === 1).map(c => {
+      const f = campos(c[1]), g = n => f.find(x => x[0] === n)?.[1], gs = n => f.filter(x => x[0] === n).map(x => x[1]); let lidos = 0;
+      for (const h of gs(16)) if (campos(h).some(x => x[0] === 4 && x[1])) lidos++;
+      const fav = g(100) !== 0, larga = gs(17).some(o => /drop|abandon|larg|desist/i.test(cats.find(k => k.o === o)?.n || '')), tr = gs(18).map(h => { const y = campos(h), q = n => y.find(x => x[0] === n)?.[1] || 0; return { s: q(1), id: q(100) || q(3) } });
+      return { t: txt(g(3)).trim(), lidos, tem: gs(16).length, fav, larga, gen: gs(7).map(txt), al: tr.find(x => x.s === 2)?.id, ml: tr.find(x => x.s === 1)?.id } }).filter(x => x.t && (x.fav || x.lidos)) } catch { return null } }
+const ADULTA = /hentai|porn|adulto|doujin|ahegao|creampie|boquete|smut|erotic/i;
+const SINAIS = [[/necromant|necromanc/, 'Necromancy'], [/\btorre\b|masmorra|dungeon|tower|ranque|\brank\b/, 'Dungeon'], [/cultiv|\bdao\b|imortal|immortal/, 'Cultivation'], [/murim|marcia|martial/, 'Martial Arts'], [/regress|retorno|return/, 'Time Manipulation'], [/reencarn|reincarn/, 'Reincarnation'], [/isekai|outro mundo|another world/, 'Isekai'], [/demoni|demon/, 'Demons'], [/\bdrag/, 'Dragons'], [/restaurante|cozinh|\bchef|restaurant|comida|culinaria/, 'Food'], [/harem/, 'Female Harem'], [/jogador|\bplayer|\bgame|\bjogo|sistema|system/, 'Virtual World'], [/\bmag[oia]|arquimago|magic/, 'Magic'], [/espada|sword/, 'Swordplay'], [/apocalip|apocalyp/, 'Post-Apocalyptic'], [/vinganca|revenge/, 'Revenge'], [/terror|horror/, 'Horror'], [/escolar|escola|school/, 'School']];
+const PORNOME = Object.fromEntries(Object.entries(NOMES).flatMap(([k, v]) => [[liso(k), k], [liso(v), k]]));
+/* capítulo lido vale mais que nota: quem leu 80 capítulos gostou */
+const pesoLeitura = x => x.larga ? -.9 : x.lidos >= 50 ? 1.2 : x.lidos >= 20 ? .85 : x.lidos >= 8 ? .5 : x.lidos >= 3 ? .15 : 0;
+const guardaObra = m => ({ id: m.id, idMal: m.idMal, type: m.type, format: m.format, countryOfOrigin: m.countryOfOrigin, title: { romaji: m.title.romaji, english: m.title.english }, genres: m.genres, tags: m.tags.filter(t => t.rank >= 50).slice(0, 14).map(t => ({ name: t.name, rank: t.rank })) });
+async function baka(t) {
+  for (let i = 0; i < 3; i++) { let r; try { r = await fetch('https://api.mangabaka.org/v1/series/search?limit=3&q=' + encodeURIComponent(t)) } catch { await espera(9000); continue } if (r.status === 429) { await espera((Math.min(+r.headers.get('retry-after') || 9, 20)) * 1000 + 300); continue } if (!r.ok) return null; return (await r.json().catch(() => null))?.data || null }
+  return null }
+async function perfilMihon(lidas, progresso) {
+  // a mesma obra em duas fontes vira uma só, com a maior leitura
+  const por = new Map(); for (const x of lidas) { if (x.gen.some(g => ADULTA.test(g)) || ADULTA.test(x.t)) continue; const k = liso(x.t) || x.t, y = por.get(k); if (!y) por.set(k, x); else { y.lidos = Math.max(y.lidos, x.lidos); y.larga ||= x.larga; y.al ||= x.al; y.ml ||= x.ml; if (x.gen.length > y.gen.length) y.gen = x.gen } }
+  const l = [...por.values()].sort((a, b) => b.lidos - a.lidos).slice(0, 400), curto = x => x.t.replace(/\s*[\(\[].*?[\)\]]/g, '').split(/ [–-] /)[0].trim() || x.t; if (!l.length) throw new ErroApi('Esse backup não tem nenhuma obra na biblioteca nem capítulo lido.', 1);
+  const tabela = await fetch('titulos.json').then(r => r.json()).catch(() => ({})), falta = () => l.filter(x => !x.al && !x.ml);
+  for (const x of l) x.al ||= tabela[liso(x.t)] || tabela[liso(curto(x))];
+  // 1: AniList, dez títulos por chamada, só vale nome igual
+  let f = falta(); for (let i = 0; i < f.length; i += 10) { progresso(`Reconhecendo as obras do backup: ${l.length - falta().length} de ${l.length}.`); const b = f.slice(i, i + 10), d = await api(`query(${b.map((_, k) => `$s${k}:String`).join()}){${b.map((_, k) => `a${k}:Page(perPage:5){media(search:$s${k},type:MANGA){id format title{romaji english native} synonyms}}`).join(' ')}}`, Object.fromEntries(b.map((x, k) => ['s' + k, curto(x)])));
+    b.forEach((x, k) => { const n = [liso(x.t), liso(curto(x))], c = d['a' + k].media.filter(m => [m.title.romaji, m.title.english, m.title.native, ...m.synonyms].some(t => t && n.includes(liso(t)))); x.al = (c.find(m => m.format !== 'NOVEL') || c[0])?.id }) }
+  // 2: MangaBaka, que conhece mais nomes traduzidos; só para as mais lidas
+  f = falta().filter(x => x.lidos).slice(0, 40); let fora = 0; for (let i = 0; i < f.length && fora < 2; i++) { progresso(`Procurando títulos em português: ${i + 1} de ${f.length}.`); const x = f[i], n = [liso(x.t), liso(curto(x))], c = await baka(curto(x)); if (!c) { fora++; continue } x.al = c.find(s => s.source?.anilist?.id && [s.title, s.native_title, s.romanized_title, ...Object.values(s.secondary_titles || {}).flat().map(t => t.title)].some(t => t && n.includes(liso(t))))?.source.anilist.id }
+  // 3: gêneros e temas do AniList para as reconhecidas
+  const fim = new Map((le('mihon', [])).map(e => [e.m.id || e.m.title.romaji, e])), media = new Map();
+  for (const [campo, chave, arg] of [['al', 'id', 'id_in'], ['ml', 'idMal', 'idMal_in']]) { const ids = [...new Set(l.filter(x => x[campo] && (campo === 'al' || !x.al)).map(x => x[campo]))]; for (let i = 0; i < ids.length; i += 50) { progresso(`Lendo o seu gosto: ${media.size} obras.`); for (const m of (await api(`query($i:[Int]){Page(perPage:50){media(${arg}:$i,type:MANGA){${LEVE}}}}`, { i: ids.slice(i, i + 50) })).Page.media) media.set(campo + m[chave], m) } }
+  for (const x of l) { const achada = media.get(x.al ? 'al' + x.al : 'ml' + x.ml); let m;
+    if (achada) m = guardaObra(achada); else { // sem par: o gosto sai dos gêneros do backup e das palavras do título
+      const ks = new Set(x.gen.map(g => PORNOME[liso(g)]).filter(Boolean)), s = liso(x.t + ' ' + x.gen.join(' ')); for (const [re, k] of SINAIS) if (re.test(s)) ks.add(k); m = { id: null, type: 'MANGA', format: 'MANGA', title: { romaji: x.t }, genres: [...ks].filter(k => GEN[k]), tags: [...ks].filter(k => TAG[k]).map(name => ({ name, rank: 70 })) } }
+    const k = m.id || x.t, w = pesoLeitura(x), y = fim.get(k); if (!y || Math.abs(w) >= Math.abs(y.w)) fim.set(k, { m, w }) }
+  poe('mihon', [...fim.values()]) }
+/* junta o backup ao perfil que já existia, relendo a lista de origem */
+async function refazBase(progresso) {
+  const p = perfil; if (p && ['anilist', 'login'].includes(p.de)) return perfilAniList(p.nome, p.de === 'login' && !!token()); if (p?.de === 'mal' && le('mal', []).length) return perfilMal([], progresso);
+  if (p?.de === 'mao') { const d = await api(`query($i:[Int]){Page(perPage:50){media(id_in:$i){${LEVE}}}}`, { i: (p.escolhas || p.ids).slice(0, 50) }); return fechaPerfil({ nome: p.nome, de: 'mao', total: d.Page.media.length, ids: d.Page.media.map(m => m.id), escolhas: d.Page.media.map(m => m.id) }, d.Page.media.map(m => ({ m, st: 'REPEATING', nota: 0 }))) }
+  return fechaPerfil({ nome: 'Biblioteca do Mihon', de: 'mihon', total: 0, ids: [] }, []) }
 
 /* ---------- busca de candidatas ---------- */
 const relId = (m, tipos) => m.relations.edges.filter(e => tipos.includes(e.relationType)).map(e => e.node);
@@ -333,17 +387,17 @@ $('fMal').onsubmit = e => e.preventDefault(); $('arqMal').onchange = e => { cons
 const recebe = f => { if (!f.length) return;
   if (!$('dlgPerfil').open) { const ja = document.body.dataset.vista === 'mesa', d = t => { avisa(t); if (ja) diz(t) }; d('Lendo o arquivo.'); comeca(() => perfilMal(f, d)).then(ok => { if (!ok && ja) diz($('avisoEntrada').textContent) }); return }
   const d = t => { $('pInfo').textContent = t }; d('Lendo o arquivo.'); perfilMal(f, d).then(p => { aplicaPerfil(p); infoPerfil() }).catch(e => d(e.message)) };
-$('fMao').onsubmit = e => { e.preventDefault(); if (gostos.length >= 3) comeca(async () => fechaPerfil({ nome: 'Minhas escolhas', de: 'mao', total: gostos.length, ids: gostos.map(m => m.id) }, gostos.map(m => ({ m, st: 'REPEATING', nota: 0 })))) };
+$('fMao').onsubmit = e => { e.preventDefault(); if (gostos.length >= 3) comeca(async () => fechaPerfil({ nome: 'Minhas escolhas', de: 'mao', total: gostos.length, ids: gostos.map(m => m.id), escolhas: gostos.map(m => m.id) }, gostos.map(m => ({ m, st: 'REPEATING', nota: 0 })))) };
 $('semPerfil').onclick = () => { vista('mesa'); girar() };
 $('comecar').onclick = () => { $('jeitos').scrollIntoView({ behavior: semMov.matches ? 'auto' : 'smooth' }); if (innerWidth > 820) $('uAni').focus({ preventScroll: true }); else $('tJeitos').focus({ preventScroll: true }) };
 $('marca').onclick = () => { if (!perfil) vista('inicio') };
 const CLIENTE = String(self.MAGNUM_CONFIG?.anilistClientId || '').replace(/\D/g, ''); $('entrar').hidden = !CLIENTE; $('entrar').onclick = () => { location.href = `https://anilist.co/api/v2/oauth/authorize?client_id=${CLIENTE}&response_type=token` };
 $('abrePerfil').onclick = () => tela('perfil');
-function infoPerfil() { $('pTroca').textContent = perfil ? 'Trocar de perfil' : 'Escolher perfil'; if (!perfil) { $('pNome').textContent = 'Sem perfil'; $('pInfo').textContent = 'Conte o que você já viu para o sorteio acertar mais.'; $('pAtualiza').hidden = $('pArquivo').hidden = true; return } const mal = perfil.de === 'mal', falta = mal && perfil.tipos?.length === 1; $('pNome').textContent = perfil.nome; $('pInfo').textContent = `${perfil.total} obras, lidas em ${new Date(perfil.quando).toLocaleDateString('pt-BR')}.` + (falta ? ` Só veio a lista de ${perfil.tipos === 'A' ? 'anime; se quiser, adicione a de mangá' : 'mangá; se quiser, adicione a de anime'}.` : '') + (token() ? ' O que você marcar em “Quero” vai também para o seu AniList.' : ''); $('pAtualiza').hidden = mal || perfil.de === 'mao'; $('pArquivo').hidden = !mal }
-$('pArquivo').onclick = () => $('arqMal').click();
+function infoPerfil() { $('pTroca').textContent = perfil ? 'Trocar de perfil' : 'Escolher perfil'; if (!perfil) { $('pNome').textContent = 'Sem perfil'; $('pInfo').textContent = 'Conte o que você já viu para o sorteio acertar mais.'; $('pAtualiza').hidden = $('pArquivo').hidden = true; $('pMihon').textContent = 'Adicionar backup do Mihon'; return } const mal = perfil.de === 'mal', falta = mal && perfil.tipos?.length === 1; $('pNome').textContent = perfil.nome; $('pInfo').textContent = `${perfil.total} obras, lidas em ${new Date(perfil.quando).toLocaleDateString('pt-BR')}.` + (perfil.mihon ? ` ${perfil.mihon.n} são do Mihon, ${perfil.mihon.achadas} delas reconhecidas pelo nome.` : '') + (falta ? ` Só veio a lista de ${perfil.tipos === 'A' ? 'anime; se quiser, adicione a de mangá' : 'mangá; se quiser, adicione a de anime'}.` : '') + (token() ? ' O que você marcar em “Quero” vai também para o seu AniList.' : ''); $('pAtualiza').hidden = mal || ['mao', 'mihon'].includes(perfil.de); $('pArquivo').hidden = !mal; $('pMihon').textContent = perfil.mihon ? 'Atualizar com novo backup do Mihon' : 'Adicionar backup do Mihon' }
+$('pArquivo').onclick = $('pMihon').onclick = () => $('arqMal').click();
 $('pFechar').onclick = () => $('dlgPerfil').close(); $('pTemas').onclick = () => $('dlgTemas').showModal();
 document.querySelectorAll('#navega [data-tela]').forEach(b => b.onclick = () => tela(b.dataset.tela)); $('giraNav').onclick = () => $('girar').click();
-$('pTroca').onclick = () => { if (movel()) tela('mesa'); else $('dlgPerfil').close(); giro++; procurando = false; mao = []; poe('token', null); poe('mal', null); aplicaPerfil(null); desenha(); diz('') };
+$('pTroca').onclick = () => { if (movel()) tela('mesa'); else $('dlgPerfil').close(); giro++; procurando = false; mao = []; poe('token', null); poe('mal', null); poe('mihon', null); aplicaPerfil(null); desenha(); diz('') };
 $('pEsquece').onclick = () => { vistos = {}; poe('vistos', vistos); zeraReserva(); $('pInfo').textContent = 'Pronto. As cartas já mostradas podem voltar; as que você marcou continuam de fora.' };
 $('pAtualiza').onclick = async () => { const b = $('pAtualiza'); b.disabled = true; try { aplicaPerfil(await perfilAniList(perfil.nome, !!token())); $('pInfo').textContent = `${perfil.total} obras, atualizadas agora.` } catch (e) { $('pInfo').textContent = e.message } b.disabled = false };
 $('abreLista').onclick = () => tela('lista'); $('fechaLista').onclick = () => $('dlgLista').close();

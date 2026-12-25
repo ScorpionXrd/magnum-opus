@@ -83,6 +83,8 @@
             "application/xml",
             "text/xml",
             "application/octet-stream",
+            "application/x-tachibk",
+            ".tachibk",
             ".gz",
             ".xml"
           ]

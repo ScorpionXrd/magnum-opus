@@ -415,3 +415,7 @@ dialog[open]:not(:modal) .levar{max-height:none;overflow:visible}dialog[open]:no
 }
 @media(max-width:360px){.abas-app button{font-size:11.5px}}
 @media(prefers-reduced-motion:reduce){.abas-app .girando .simbolo,#filtros[open],dialog[open]:not(:modal){animation:none}}
+
+/* entrada com quatro jeitos */
+@media(min-width:1101px){.jeitos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.jeitos .miudo{font-size:14px}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://graphql.anilist.co https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://www.youtube-nocookie.com https://www.dailymotion.com https://geo.dailymotion.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://graphql.anilist.co https://api.mangabaka.org https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://www.youtube-nocookie.com https://www.dailymotion.com https://geo.dailymotion.com; base-uri 'none'; form-action 'none'">
 <title>Magnum Opus: descubra animes e mangás virando cartas</title>
 <meta name="description" content="O Magnum Opus lê o que você já viu e tira do baralho animes, mangás, manhwas e novels que combinam com você. Grátis e sem cadastro.">
 <meta name="theme-color" content="#0b1f21">
@@ -45,10 +45,11 @@
     <h2 id="tJeitos" tabindex="-1">O que você já viu?</h2>
     <form id="fAni"><h3>Lista do AniList</h3><p>Só o nome de usuário, sem senha. A lista precisa ser pública.</p><label class="so-leitor" for="uAni">Usuário do AniList</label><input id="uAni" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="nome de usuário"><button class="ok">Usar esta lista</button><button type="button" class="lisa" id="entrar" hidden>Entrar com AniList</button></form>
     <form id="fMal"><h3>Lista do MyAnimeList</h3><p>Exporte sua lista em <a href="https://myanimelist.net/panel.php?go=export" target="_blank" rel="noopener">Import/Export</a>, no MyAnimeList, e escolha aqui o arquivo, do aparelho ou do Google Drive. Pode mandar anime e mangá juntos ou um de cada vez.</p><label class="arquivo ok" for="arqMal">Escolher arquivos</label><input class="so-leitor" type="file" id="arqMal"></form>
+    <form id="fMihon"><h3>Backup do Mihon</h3><p>No Mihon, vá em Mais, Dados e armazenamento, Criar backup. Escolha aqui o arquivo <b>.tachibk</b>. O gosto sai dos capítulos que você leu.</p><p class="miudo">O arquivo é lido no seu aparelho. Só os títulos vão para a busca do AniList e do MangaBaka.</p><label class="arquivo ok" for="arqMal">Escolher backup</label></form>
     <form id="fMao"><h3>Sem lista</h3><p>Busque três ou mais obras de que você gosta.</p><label class="so-leitor" for="bMao">Buscar obra</label><input id="bMao" type="search" autocomplete="off" placeholder="nome da obra"><ul class="achados" id="achadosMao"></ul><div class="refs" id="gostos"></div><button class="ok" id="usaMao" disabled>Usar estas</button></form>
   </div>
   <p class="aviso" id="avisoEntrada" role="status"></p>
-  <p class="notas"><button class="lisa" id="semPerfil">Girar sem perfil</button><span>Grátis e sem cadastro. O que você marca fica só no seu aparelho.</span><span>Dados do <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>.</span><span>Versão 6.</span></p>
+  <p class="notas"><button class="lisa" id="semPerfil">Girar sem perfil</button><span>Grátis e sem cadastro. O que você marca fica só no seu aparelho.</span><span>Dados do <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a> e do <a href="https://mangabaka.org" target="_blank" rel="noopener">MangaBaka</a>.</span><span>Versão 7.</span></p>
 </section>
 <main class="palco">
   <section class="esq">
@@ -77,7 +78,7 @@
     <div class="mesa"><p class="status" id="status" role="status"></p><button class="virar" id="virar" hidden></button><label class="so-pc"><input type="checkbox" id="auto"> Virar sozinhas</label></div>
     <ul class="grade" id="grade"></ul>
     <p class="teclas">No teclado: setas escolhem, Q quero, N não gostei, J já vi, G girar, V virar todas.</p>
-    <p class="rodape">Dados do <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Seu perfil e suas marcações ficam só neste aparelho. Versão 6.</p>
+    <p class="rodape">Dados do <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a> e do <a href="https://mangabaka.org" target="_blank" rel="noopener">MangaBaka</a>. Seu perfil e suas marcações ficam só neste aparelho. Versão 7.</p>
   </section>
   <div class="veu" id="veu"></div>
   <aside class="tira" id="tira" aria-live="polite" tabindex="-1"></aside>
@@ -95,13 +96,14 @@
   <div class="opcoes">
     <button id="pAtualiza">Atualizar lista</button>
     <button id="pArquivo" hidden>Adicionar arquivo do MyAnimeList</button>
+    <button id="pMihon">Adicionar backup do Mihon</button>
     <button id="pTroca">Trocar de perfil</button>
     <button id="pTemas">Trocar o baralho</button>
     <label>Virar as cartas sozinhas <input type="checkbox" id="auto2"></label>
     <button id="pEsquece">Deixar voltar as cartas já mostradas</button>
     <button data-instala>Instalar o app</button>
   </div>
-  <p class="rodape">Dados do <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Perfil e marcações ficam só neste aparelho. Versão 6.</p>
+  <p class="rodape">Dados do <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a> e do <a href="https://mangabaka.org" target="_blank" rel="noopener">MangaBaka</a>. Perfil e marcações ficam só neste aparelho. Versão 7.</p>
   <div class="pe"><span></span><button class="ok" id="pFechar">Fechar</button></div></dialog>
 <dialog id="dlgTemas"><h2>Escolha o baralho</h2><div class="galeria" id="temas" role="group" aria-label="Temas"></div><div class="pe"><span></span><button class="ok" id="fechaTemas">Pronto</button></div></dialog>
 <dialog id="dlgInst"><h2>Instalar o Magnum Opus</h2><p>Ele abre em janela própria, com ícone, e não ocupa quase nada.</p><ol class="passos" id="passos"></ol><div class="qr" id="qr"><img src="imagens/qr.svg" alt="QR Code do endereço do Magnum Opus" loading="lazy"><p>No celular, aponte a câmera para abrir e instalar por lá.</p></div><div class="pe"><button class="lisa" id="copia">Copiar endereço</button><button class="lisa" id="instFecha">Fechar</button><button class="ok" id="noEdge" hidden>Abrir no Edge</button></div></dialog>
