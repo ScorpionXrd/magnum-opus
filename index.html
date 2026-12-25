@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="opus">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://graphql.anilist.co https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://www.youtube-nocookie.com https://www.dailymotion.com https://geo.dailymotion.com; base-uri 'none'; form-action 'none'">
+<title>Magnum Opus: descubra animes e mangás virando cartas</title>
+<meta name="description" content="O Magnum Opus lê o que você já viu e tira do baralho animes, mangás, manhwas e novels que combinam com você. Grátis e sem cadastro.">
+<meta name="theme-color" content="#0b1f21">
+<link rel="canonical" href="https://scorpionxrd.github.io/magnum-opus/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Magnum Opus">
+<meta property="og:title" content="Magnum Opus: descubra animes e mangás virando cartas">
+<meta property="og:description" content="Lê o que você já viu e tira do baralho o que combina com você. Grátis e sem cadastro.">
+<meta property="og:url" content="https://scorpionxrd.github.io/magnum-opus/">
+<meta property="og:image" content="https://scorpionxrd.github.io/magnum-opus/imagens/capa.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-title" content="Magnum Opus">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icones/apple-180.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Forum&family=Hanken+Grotesk:wght@400;500;600;700&family=Barlow:wght@400;500;600&family=Chakra+Petch:wght@600;700&family=Abril+Fatface&family=Old+Standard+TT:wght@400;700&family=Grenze+Gotisch:wght@700&family=Spectral:wght@400;500;600&family=Alegreya+SC:wght@800&family=Alegreya+Sans:wght@400;500;700&family=Metamorphous&display=swap">
+<link rel="stylesheet" href="estilo.css">
+<script src="tema.js"></script>
+</head>
+<body>
+<div class="ambiente" id="ambiente" aria-hidden="true"></div>
+<header class="barra">
+  <button class="marca" id="marca" aria-label="Magnum Opus, início"><span class="simbolo"></span><h1>Magnum Opus</h1></button>
+  <button class="menu" id="abrePerfil" aria-label="Perfil"><span class="ic ic-pessoa" aria-hidden="true"></span><span id="nomePerfil">Escolher perfil</span></button>
+  <button class="menu" id="abreLista" aria-label="Minha lista"><span class="ic ic-guarda" aria-hidden="true"></span><span>Minha lista</span></button>
+  <button class="menu trocatema" id="abreTemas" aria-label="Trocar o tema"><i aria-hidden="true"></i><span id="nomeTema"></span></button>
+  <button class="instala" data-instala aria-label="Instalar app"><span class="ic ic-baixa" aria-hidden="true"></span><span>Instalar app</span></button>
+  <button class="girar" id="girar">Girar</button>
+</header>
+<section class="inicio" id="inicio">
+  <div class="chamada">
+    <div><h2>Sua próxima obra-prima está virada para baixo.</h2>
+      <p>Conte o que você já viu. O Magnum Opus embaralha animes, mangás, manhwas e novels, e só põe na mesa o que combina com você.</p>
+      <div class="par"><button class="principal" id="comecar">Começar</button><button class="instala" data-instala aria-label="Instalar app"><span class="ic ic-baixa" aria-hidden="true"></span><span>Instalar app</span></button></div></div>
+    <div class="leque" id="leque" aria-hidden="true"></div>
+  </div>
+  <div class="jeitos" id="jeitos">
+    <h2 id="tJeitos" tabindex="-1">O que você já viu?</h2>
+    <form id="fAni"><h3>Lista do AniList</h3><p>Só o nome de usuário, sem senha. A lista precisa ser pública.</p><label class="so-leitor" for="uAni">Usuário do AniList</label><input id="uAni" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="nome de usuário"><button class="ok">Usar esta lista</button><button type="button" class="lisa" id="entrar" hidden>Entrar com AniList</button></form>
+    <form id="fMal"><h3>Lista do MyAnimeList</h3><p>Exporte sua lista em <a href="https://myanimelist.net/panel.php?go=export" target="_blank" rel="noopener">Import/Export</a>, no MyAnimeList, e escolha aqui o arquivo. Pode mandar anime e mangá juntos.</p><label class="arquivo ok" for="arqMal">Escolher arquivos</label><input class="so-leitor" type="file" id="arqMal" multiple accept=".xml,.gz,application/gzip,text/xml"></form>
+    <form id="fMao"><h3>Sem lista</h3><p>Busque três ou mais obras de que você gosta.</p><label class="so-leitor" for="bMao">Buscar obra</label><input id="bMao" type="search" autocomplete="off" placeholder="nome da obra"><ul class="achados" id="achadosMao"></ul><div class="refs" id="gostos"></div><button class="ok" id="usaMao" disabled>Usar estas</button></form>
+  </div>
+  <p class="aviso" id="avisoEntrada" role="status"></p>
+  <p class="notas"><button class="lisa" id="semPerfil">Girar sem perfil</button><span>Grátis e sem cadastro. O que você marca fica só no seu aparelho.</span><span>Dados do <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>.</span></p>
+</section>
+<main class="palco">
+  <section class="esq">
+    <div class="topo-mesa">
+    <div class="tipos" id="tipos" role="group" aria-label="O que sortear"></div>
+    <details class="filtros" id="filtros">
+      <summary><span class="ic ic-filtro" aria-hidden="true"></span>Filtros<span id="resumo"></span></summary>
+      <div class="gaveta">
+        <div class="linha"><label>Trazer <select id="qtd"><option value="12">12 cartas</option><option value="24">24 cartas</option></select></label><label>Nota mínima <select id="nota"><option value="0">qualquer</option><option value="60">60</option><option value="70">70</option><option value="80">80</option></select></label><label><input type="checkbox" id="completas"> Só obras completas</label></div>
+        <div class="parecidas"><h3><label for="bRef">Parecidas com</label></h3><input id="bRef" type="search" autocomplete="off" placeholder="nome da obra"><ul class="achados" id="achadosRef"></ul><div class="refs" id="refs"></div></div>
+        <p>Nos gêneros e temas, clique uma vez para pedir, duas para evitar, três para limpar.</p>
+        <div><h3>Gêneros</h3><div class="fichas" id="fichas"></div></div>
+        <div><h3>Temas</h3><div class="fichas" id="fichasT"></div></div>
+        <div class="linha"><label><input type="radio" name="modo" value="qualquer" checked> Ter pelo menos um dos pedidos</label><label><input type="radio" name="modo" value="todos"> Ter todos os pedidos</label><button class="lisa" id="limpaFiltro">Limpar filtros</button></div>
+      </div>
+    </details>
+    </div>
+    <div class="mesa"><p class="status" id="status" role="status"></p><button class="virar" id="virar" hidden></button><label><input type="checkbox" id="auto"> Virar sozinhas</label></div>
+    <ul class="grade" id="grade"></ul>
+    <p class="teclas">No teclado: setas escolhem, Q quero, N não gostei, J já vi, G girar, V virar todas.</p>
+    <p class="rodape">Dados do <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Seu perfil e suas marcações ficam só neste aparelho.</p>
+  </section>
+  <div class="veu" id="veu"></div>
+  <aside class="tira" id="tira" aria-live="polite" tabindex="-1"></aside>
+</main>
+<dialog id="dlgLista"><h2>Minha lista</h2><div class="linha abas" id="abas"></div><div class="levar" id="listaObras"></div><div class="pe"><button class="lisa" id="fechaLista">Fechar</button></div></dialog>
+<dialog id="dlgPerfil"><h2 id="pNome"></h2><p id="pInfo"></p><div class="pe"><button class="lisa" id="pFechar">Fechar</button><button class="lisa" id="pEsquece">Esquecer cartas já mostradas</button><button class="lisa" id="pTroca">Trocar de perfil</button><button class="ok" id="pAtualiza">Atualizar lista</button></div></dialog>
+<dialog id="dlgTemas"><h2>Escolha o baralho</h2><div class="galeria" id="temas" role="group" aria-label="Temas"></div><div class="pe"><span></span><button class="ok" id="fechaTemas">Pronto</button></div></dialog>
+<dialog id="dlgInst"><h2>Instalar o Magnum Opus</h2><p>Ele abre em janela própria, com ícone, e não ocupa quase nada.</p><ol class="passos" id="passos"></ol><div class="qr" id="qr"><img src="imagens/qr.svg" alt="QR Code do endereço do Magnum Opus" loading="lazy"><p>No celular, aponte a câmera para abrir e instalar por lá.</p></div><div class="pe"><button class="lisa" id="copia">Copiar endereço</button><button class="ok" id="instFecha">Fechar</button></div></dialog>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

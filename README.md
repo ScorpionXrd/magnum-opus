@@ -1,0 +1,27 @@
+<p align="center"><img src="icones/icone-192.png" width="96" alt=""></p>
+
+# Magnum Opus
+
+Descubra animes, mangás, manhwas, manhuas e novels virando cartas. O Magnum Opus lê o que você já viu e só põe na mesa o que combina com você.
+
+**Abrir: https://scorpionxrd.github.io/magnum-opus/**
+
+![Cartas do Magnum Opus](imagens/capa.png)
+
+## O que faz
+- Aprende o seu gosto pela lista do AniList (só o nome de usuário), pelo arquivo exportado do MyAnimeList ou por três obras escolhidas à mão.
+- Não repete o que você já viu nem sugere a continuação de algo que você não começou.
+- Mostra trailer, nota, sinopse e onde assistir ou ler.
+- Filtra por gênero, tema, nota mínima e obras parecidas.
+- Instala no celular e no computador.
+
+Grátis e sem cadastro. Perfil e marcações ficam só no seu aparelho.
+
+## Para quem for mexer no código
+Site estático, sem etapa de build: HTML, CSS e JavaScript puros. Para rodar, sirva a pasta com qualquer servidor local, por exemplo `python -m http.server`.
+
+- `app.js`: perfil, busca, cartas e painel.
+- `sw.js`: uso sem internet. Ao publicar mudanças, troque `VERSAO`.
+- `config.js`: ID do cliente do AniList. Preenchido, ele mostra "Entrar com AniList", que lê listas privadas e salva "Quero" na conta. Crie o cliente em https://anilist.co/settings/developer com o endereço do site em Redirect URL e use só o ID, nunca o segredo.
+
+Dados fornecidos pelo [AniList](https://anilist.co). O Magnum Opus não tem vínculo com o AniList nem com o MyAnimeList.

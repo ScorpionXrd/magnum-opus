@@ -1,0 +1,72 @@
+{
+  "name": "Magnum Opus",
+  "short_name": "Magnum Opus",
+  "description": "Vire cartas e descubra animes, mangás, manhwas e novels que combinam com o que você já viu.",
+  "lang": "pt-BR",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1f21",
+  "theme_color": "#0b1f21",
+  "categories": [
+    "entertainment",
+    "books"
+  ],
+  "icons": [
+    {
+      "src": "icones/icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icones/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icones/mascara-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "imagens/tela-larga.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Cartas na mesa, prontas para virar"
+    },
+    {
+      "src": "imagens/tela-celular.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Magnum Opus no celular"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Girar",
+      "url": "./?acao=girar",
+      "icons": [
+        {
+          "src": "icones/icone-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Minha lista",
+      "url": "./?acao=lista",
+      "icons": [
+        {
+          "src": "icones/icone-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}
