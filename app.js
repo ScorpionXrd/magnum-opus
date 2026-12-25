@@ -44,7 +44,7 @@ function tela(n, hist = true) {
 
 /* ---------- estado ---------- */
 const cfg = { tema: 'opus', auto: false, qtd: '12', nota: '0', completas: false, tipos: [], quer: [], evita: [], modo: 'qualquer', clima: '', epocas: [], temporadas: [], anoTemp: '', publico: [], tamanho: '', fama: '', ...PADRAO, ...le('cfg', {}) };
-const salvaCfg = () => poe('cfg', cfg);
+const salvaCfg = () => poe('cfg', { ...cfg, ...filtrosNormais });
 let perfil = le('perfil', null), marcas = le('marcas', {}), vistos = le('vistos', {}), refs = [], gostos = [];
 let aff = {}, affBase = {}, conhecidas = new Set(), malConhecidas = new Set(), amadas = [];
 let mao = [], sel = 0, QTD = 12, procurando = false, giro = 0, parado = false, reserva = new Map();
