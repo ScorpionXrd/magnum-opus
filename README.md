@@ -12,7 +12,7 @@ Descubra animes, mangás, manhwas, manhuas e novels virando cartas. O Magnum Opu
 - Aprende o seu gosto pela lista do AniList (só o nome de usuário), pelo arquivo exportado do MyAnimeList ou por três obras escolhidas à mão.
 - Não repete o que você já viu nem sugere a continuação de algo que você não começou.
 - Mostra trailer, nota, sinopse e onde assistir ou ler.
-- Filtra por gênero, tema, nota mínima e obras parecidas.
+- Filtra por clima, gênero, tema, época, temporada, público, tamanho, fama, nota e obras parecidas, e evita o que você não quer ver.
 - Instala no celular e no computador.
 
 Grátis e sem cadastro. Perfil e marcações ficam só no seu aparelho.

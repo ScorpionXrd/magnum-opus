@@ -17,15 +17,33 @@ const TIPOS = { anime: 'Anime', filme: 'Filme', manga: 'Mangá', manhwa: 'Manhwa
 const GEN = { Action: 'Ação', Adventure: 'Aventura', Comedy: 'Comédia', Drama: 'Drama', Ecchi: 'Ecchi', Fantasy: 'Fantasia', Horror: 'Terror', 'Mahou Shoujo': 'Garotas mágicas', Mecha: 'Mecha', Music: 'Música', Mystery: 'Mistério', Psychological: 'Psicológico', Romance: 'Romance', 'Sci-Fi': 'Ficção científica', 'Slice of Life': 'Cotidiano', Sports: 'Esportes', Supernatural: 'Sobrenatural', Thriller: 'Suspense' };
 const TAG = { Cultivation: 'Cultivo', Wuxia: 'Wuxia', Isekai: 'Isekai', Reincarnation: 'Reencarnação', 'Time Manipulation': 'Volta no tempo', 'Time Loop': 'Loop temporal', Dungeon: 'Masmorras', 'Virtual World': 'Mundo de jogo', Necromancy: 'Necromantes', 'Creature Taming': 'Domadores', Magic: 'Magia', 'Martial Arts': 'Artes marciais', Swordplay: 'Espadas', 'Super Power': 'Superpoderes', Demons: 'Demônios', Dragons: 'Dragões', Vampire: 'Vampiros', Ghost: 'Fantasmas', Youkai: 'Youkai', Gods: 'Deuses', Revenge: 'Vingança', Survival: 'Sobrevivência', 'Death Game': 'Jogo mortal', 'Post-Apocalyptic': 'Pós-apocalipse', Dystopian: 'Distopia', Cyberpunk: 'Cyberpunk', Space: 'Espaço', War: 'Guerra', Military: 'Militar', Politics: 'Política', 'Kingdom Management': 'Gestão de reino', Detective: 'Detetives', Crime: 'Crime', Gore: 'Violência gráfica', 'Cosmic Horror': 'Horror cósmico', Historical: 'Histórico', Samurai: 'Samurais', Steampunk: 'Steampunk', School: 'Escola', College: 'Faculdade', Food: 'Comida', Iyashikei: 'Relaxante', 'Coming of Age': 'Amadurecimento', 'Found Family': 'Família encontrada', Tragedy: 'Tragédia', Philosophy: 'Filosofia', 'Anti-Hero': 'Anti-herói', Villainess: 'Vilã', 'Female Protagonist': 'Protagonista mulher', 'Female Harem': 'Harém', "Boys' Love": 'Yaoi', Yuri: 'Yuri', Parody: 'Paródia', 'Surreal Comedy': 'Humor absurdo' };
 const NOMES = { ...GEN, ...TAG };
+/* climas: atalhos que juntam gêneros e temas */
+const CLIMA = { relaxar: ['Relaxar', ['Iyashikei', 'Slice of Life', 'Food'], ['Gore', 'Horror', 'Tragedy']], rir: ['Rir', ['Comedy', 'Parody', 'Surreal Comedy'], ['Tragedy']], chorar: ['Chorar', ['Tragedy', 'Drama'], ['Parody']], adrenalina: ['Adrenalina', ['Super Power', 'Martial Arts', 'Swordplay', 'Death Game'], []], pensar: ['Pensar', ['Philosophy', 'Psychological', 'Mystery'], []], arrepiar: ['Arrepiar', ['Horror', 'Cosmic Horror', 'Ghost'], []], evoluir: ['Subir de nível', ['Dungeon', 'Cultivation', 'Virtual World', 'Isekai', 'Reincarnation'], []], apaixonar: ['Se apaixonar', ['Romance'], ['Gore']] };
+const ANO = new Date().getFullYear();
+const EPOCA = { novas: [`Últimos 2 anos`, ANO - 1, ANO + 1], 2020: ['Anos 2020', 2020, 2029], 2010: ['Anos 2010', 2010, 2019], 2000: ['Anos 2000', 2000, 2009], 1990: ['Anos 90', 1990, 1999], 1980: ['Anos 80 e antes', 1900, 1989] };
+const TEMPORADA = { WINTER: 'Inverno (jan a mar)', SPRING: 'Primavera (abr a jun)', SUMMER: 'Verão (jul a set)', FALL: 'Outono (out a dez)' }, AGORA = ['WINTER', 'SPRING', 'SUMMER', 'FALL'][Math.floor(new Date().getMonth() / 3)];
+const PUBLICO = { Shounen: 'Shounen', Seinen: 'Seinen', Shoujo: 'Shoujo', Josei: 'Josei' };
+const TAMANHO = { curta: 'Curta', media: 'Média', longa: 'Longa' }, FAMA = { famosas: 'Famosas', escondidas: 'Pouco conhecidas' };
 const SIT = { FINISHED: 'Completa', RELEASING: 'Em andamento', NOT_YET_RELEASED: 'Ainda não saiu', CANCELLED: 'Cancelada', HIATUS: 'Em pausa' };
 const SELO = { Q: 'Na minha lista', X: 'Não gostei', K: 'Já vi' };
 const tipoDe = m => m.type === 'ANIME' ? (m.format === 'MOVIE' ? 'filme' : 'anime') : m.format === 'NOVEL' ? 'novel' : m.countryOfOrigin === 'KR' ? 'manhwa' : m.countryOfOrigin === 'CN' || m.countryOfOrigin === 'TW' ? 'manhua' : 'manga';
 const titulo = m => m.title.english || m.title.romaji || m.title.native || 'Sem título';
 
 const vista = v => { document.body.dataset.vista = v };
+const movel = () => innerWidth <= 820;
+/* o botão voltar do aparelho fecha a tela de cima em vez de sair do app */
+let porCima = false, ignora = 0, telaAtual = 'mesa';
+function camada(n) { if (n) { history[porCima ? 'replaceState' : 'pushState']({ t: n }, ''); porCima = true } else if (porCima) { porCima = false; ignora++; history.back() } }
+addEventListener('popstate', () => { if (ignora) { ignora--; return } porCima = false; folha(false, false); tela('mesa', false) });
+function tela(n, hist = true) {
+  if (!movel()) { if (n === 'lista') { aba = 'Q'; desenhaLista(); $('dlgLista').showModal() } if (n === 'perfil') { infoPerfil(); $('dlgPerfil').showModal() } return }
+  if (n === telaAtual) { if (n !== 'mesa' || document.body.dataset.vista !== 'mesa') return; if (hist) scrollTo({ top: 0, behavior: semMov.matches ? 'auto' : 'smooth' }); return }
+  folha(false, false); telaAtual = n; document.body.dataset.tela = n; $('filtros').open = n === 'filtros'; if ($('dlgLista').open) $('dlgLista').close(); if ($('dlgPerfil').open) $('dlgPerfil').close();
+  if (n === 'lista') { aba = 'Q'; desenhaLista(); $('dlgLista').show() } if (n === 'perfil') { infoPerfil(); $('dlgPerfil').show() }
+  document.querySelectorAll('#navega [data-tela]').forEach(b => b.dataset.tela === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); if (hist) camada(n === 'mesa' ? null : n) }
 
 /* ---------- estado ---------- */
-const cfg = { tema: 'opus', auto: false, qtd: '12', nota: '0', completas: false, tipos: [], quer: [], evita: [], modo: 'qualquer', ...le('cfg', {}) };
+const cfg = { tema: 'opus', auto: false, qtd: '12', nota: '0', completas: false, tipos: [], quer: [], evita: [], modo: 'qualquer', clima: '', epocas: [], temporadas: [], anoTemp: '', publico: [], tamanho: '', fama: '', ...le('cfg', {}) };
 const salvaCfg = () => poe('cfg', cfg);
 let perfil = le('perfil', null), marcas = le('marcas', {}), vistos = le('vistos', {}), refs = [], gostos = [];
 let aff = {}, conhecidas = new Set(), malConhecidas = new Set(), amadas = [];
@@ -43,7 +61,7 @@ function api(query, variables = {}, usaToken = false) {
       const falta = livre - Date.now(); if (falta > 0) { if (falta > 5000) diz(`O AniList pediu uma pausa. Continuo em ${Math.ceil(falta / 1000)} segundos.`); await espera(falta) }
       const t = usaToken && token(); let r;
       try { r = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(t ? { Authorization: 'Bearer ' + t } : {}) }, body: JSON.stringify({ query, variables }) }) }
-      catch { throw new ErroApi(navigator.onLine ? 'O AniList não respondeu.' : 'Você está sem internet.', 0) }
+      catch { if (navigator.onLine && tent < 1) { livre = Date.now() + 4000; continue } throw new ErroApi(navigator.onLine ? 'O AniList está ocupado ou fora do ar. Tente de novo em um minuto.' : 'Você está sem internet.', 0) }
       livre = Date.now() + 650;
       if (r.status === 429) { livre = Date.now() + (+r.headers.get('retry-after') || 60) * 1000 + 500; continue }
       const j = await r.json().catch(() => null);
@@ -51,7 +69,7 @@ function api(query, variables = {}, usaToken = false) {
       return j.data }
     throw new ErroApi('O AniList está ocupado. Tente de novo em um minuto.', 429) };
   const p = fila.then(vai, vai); fila = p.catch(() => { }); return p }
-const CAMPOS = 'id idMal type format status(version:2) countryOfOrigin episodes chapters isAdult averageScore popularity startDate{year} siteUrl description(asHtml:false) title{romaji english native} coverImage{extraLarge large} genres tags{name rank isMediaSpoiler} studios(isMain:true){nodes{name}} externalLinks{site url type} trailer{id site} relations{edges{relationType(version:2) node{id type format title{romaji english}}}}';
+const CAMPOS = 'id idMal type format status(version:2) countryOfOrigin episodes chapters isAdult averageScore popularity startDate{year} season seasonYear siteUrl description(asHtml:false) title{romaji english native} coverImage{extraLarge large} genres tags{name rank isMediaSpoiler} studios(isMain:true){nodes{name}} externalLinks{site url type} trailer{id site} relations{edges{relationType(version:2) node{id type format title{romaji english}}}}';
 const LEVE = 'id idMal type format countryOfOrigin title{romaji english} genres tags{name rank}';
 
 /* ---------- perfil: transforma a lista em gosto ---------- */
@@ -68,7 +86,7 @@ function fechaPerfil(p, itens) { // itens: {m, st, nota}
   for (const k in s) { if (l.length > 12 && tot[k] < 1.2) continue; p.aff[k] = +(s[k] / (tot[k] + 2.5) * Math.min(1.5, .55 + Math.log2(1 + tot[k]) / Math.log2(2 + n) * 1.1)).toFixed(3) }
   p.amadas = l.filter(x => x.w > .3).sort((a, b) => b.w - a.w).slice(0, 160).map(x => ({ i: x.i, t: x.t, k: x.k, w: x.w, x: [...x.g, ...x.x.filter(t => t[1] >= 65).map(t => t[0])].slice(0, 12) }));
   p.quando = Date.now(); return p }
-function aplicaPerfil(p) { perfil = p; poe('perfil', p); aff = { ...(p?.aff || {}) }; conhecidas = new Set(p?.ids || []); malConhecidas = new Set(p?.mal || []); amadas = p?.amadas || []; reserva.clear();
+function aplicaPerfil(p) { perfil = p; poe('perfil', p); aff = { ...(p?.aff || {}) }; conhecidas = new Set(p?.ids || []); malConhecidas = new Set(p?.mal || []); amadas = p?.amadas || []; zeraReserva();
   for (const id in marcas) { const a = marcas[id]; if (a.f !== 'K') for (const k of a.x || []) aff[k] = (aff[k] || 0) + (a.f === 'Q' ? .06 : -.09) }
   $('nomePerfil').textContent = p ? p.nome : 'Escolher perfil'; vista(p ? 'mesa' : 'inicio') }
 async function perfilAniList(nome, meu = false) {
@@ -103,6 +121,12 @@ function serve(m) {
   if (!passaTipo(m) || m.status === 'NOT_YET_RELEASED' || !m.coverImage || m.format === 'MUSIC') return false;
   if (+cfg.nota && (m.averageScore || 0) < +cfg.nota) return false; if (cfg.completas && m.status !== 'FINISHED') return false;
   const tem = k => m.genres.includes(k) || m.tags.some(t => t.name === k && t.rank >= 40);
+  if (cfg.epocas.length && !cfg.epocas.some(e => EPOCA[e] && m.startDate?.year >= EPOCA[e][1] && m.startDate.year <= EPOCA[e][2])) return false;
+  if ((cfg.temporadas.length || cfg.anoTemp) && (m.type !== 'ANIME' || cfg.temporadas.length && !cfg.temporadas.includes(m.season) || cfg.anoTemp && m.seasonYear !== +cfg.anoTemp)) return false;
+  if (cfg.publico.length && !cfg.publico.some(tem)) return false;
+  if (cfg.tamanho) { const an = m.type === 'ANIME', n = an ? m.episodes : m.chapters, [a, b] = an ? [13, 26] : [50, 150]; if (!n || (cfg.tamanho === 'curta' ? n > a : cfg.tamanho === 'media' ? n <= a || n > b : n <= b)) return false }
+  if (cfg.fama && (cfg.fama === 'famosas' ? m.popularity < 60000 : m.popularity > 20000)) return false;
+  const cl = CLIMA[cfg.clima]; if (cl && (!cl[1].some(k => m.genres.includes(k) || m.tags.some(t => t.name === k && t.rank >= 60)) || cl[2].some(tem))) return false;
   if (cfg.evita.some(tem)) return false; if (cfg.quer.length && !(cfg.modo === 'todos' ? cfg.quer.every(tem) : cfg.quer.some(tem))) return false;
   // continuação de algo que a pessoa não viu não serve
   m.antes = relId(m, ['PREQUEL', 'PARENT']).filter(n => n.type === m.type && n.format !== 'MUSIC'); if (m.antes.length && !m.antes.some(n => conhecidas.has(n.id) || marcas[n.id]?.f === 'K')) return false;
@@ -110,7 +134,7 @@ function serve(m) {
 function nota(m) {
   let s = 0, p = 0; const a = refs.length ? affRefs() : aff;
   for (const t of m.tags) { if (t.rank < 35) continue; const w = t.rank / 100; s += (a[t.name] || 0) * w; p += w * .5 } for (const g of m.genres) { s += (a[g] || 0) * .8; p += .4 }
-  s = s / Math.sqrt(1 + p) * 1.7; if (m.rec) s += Math.min(.9, Math.log10(1 + m.rec) * .35); s += ((m.averageScore || 62) - 68) / 45; if (m.popularity > 250000) s -= .25; if (m.popularity < 1500) s -= .3; return s }
+  s = s / Math.sqrt(1 + p) * 1.7; if (m.rec) s += Math.min(.9, Math.log10(1 + m.rec) * .35); s += ((m.averageScore || 62) - 68) / 45; if (m.popularity > 250000) s -= .25; if (m.popularity < 1500 && cfg.fama !== 'escondidas') s -= .3; return s }
 let cacheRefs = '', affR = {};
 function affRefs() { const k = refs.map(r => r.id).join(); if (k !== cacheRefs) { cacheRefs = k; affR = {}; for (const r of refs) { for (const g of r.genres) affR[g] = (affR[g] || 0) + .5 / refs.length; for (const t of r.tags) if (t.rank >= 50) affR[t.name] = (affR[t.name] || 0) + t.rank / 100 / refs.length } } return affR }
 const temasDe = m => [...new Set([...m.tags.filter(t => t.rank >= 55 && !t.isMediaSpoiler && NOMES[t.name]).map(t => t.name), ...m.genres])];
@@ -124,17 +148,27 @@ function motivo(m) {
   return txt ? txt + (melhor ? `, como “${melhor.t}”.` : '.') : m.averageScore >= 75 ? 'Uma das bem avaliadas no AniList.' : 'Uma surpresa fora do seu costume.' }
 /* cada tipo vira um recorte da busca do AniList */
 const RECORTE = { anime: { y: 'ANIME', f: ['TV', 'TV_SHORT', 'ONA', 'OVA'] }, filme: { y: 'ANIME', f: ['MOVIE'] }, manga: { y: 'MANGA', f: ['MANGA', 'ONE_SHOT'], c: 'JP' }, manhwa: { y: 'MANGA', f: ['MANGA', 'ONE_SHOT'], c: 'KR' }, manhua: { y: 'MANGA', f: ['MANGA', 'ONE_SHOT'], c: 'CN' }, novel: { y: 'MANGA', f: ['NOVEL'] } };
-function tipoDaVez() { if (cfg.tipos.length) return sorteia(cfg.tipos); const g = amadas.length ? amadas.map(a => a.k) : []; return g.length && Math.random() < .55 ? sorteia(g) : sorteia(['anime', 'anime', 'filme', 'manga', 'manga', 'manhwa', 'manhua']) }
+const soAnime = () => cfg.temporadas.length || cfg.anoTemp;
+function tipoDaVez() { if (soAnime()) { const t = cfg.tipos.filter(x => x === 'anime' || x === 'filme'); return t.length ? sorteia(t) : 'anime' } if (cfg.tipos.length) return sorteia(cfg.tipos); const g = amadas.length ? amadas.map(a => a.k) : []; return g.length && Math.random() < .55 ? sorteia(g) : sorteia(['anime', 'anime', 'filme', 'manga', 'manga', 'manhwa', 'manhua']) }
 const guarda = l => { for (const m of l) if (m && serve(m)) reserva.set(m.id, { ...reserva.get(m.id), ...m }) };
+const folhas = new Map(), zeraReserva = () => { reserva.clear(); folhas.clear() };
 async function porTema(k = tipoDaVez()) {
   const r = RECORTE[k], a = refs.length ? affRefs() : aff, v = { y: r.y, f: r.f, c: r.c, s: [sorteia(['SCORE_DESC', 'POPULARITY_DESC', 'POPULARITY_DESC', 'FAVOURITES_DESC', 'TRENDING_DESC'])] };
   const poe1 = t => { if (GEN[t]) v.g = [...(v.g || []), t]; else v.t = [...(v.t || []), t] };
   if (cfg.quer.length) (cfg.modo === 'todos' ? cfg.quer : [sorteia(cfg.quer)]).forEach(poe1);
+  else if (CLIMA[cfg.clima]) poe1(sorteia(CLIMA[cfg.clima][1]));
   else { const bons = Object.entries(a).filter(([t, w]) => w > .12 && NOMES[t] && !cfg.evita.includes(t)).sort((x, y) => y[1] - x[1]).slice(0, 26); if (bons.length) { let z = Math.random() * bons.reduce((s, b) => s + b[1] ** 1.5, 0); for (const b of bons) { z -= b[1] ** 1.5; if (z <= 0) { poe1(b[0]); break } } } else if (Math.random() < .7) poe1(sorteia(Object.keys(GEN).filter(g => g !== 'Ecchi' && !cfg.evita.includes(g)))) }
   if (+cfg.nota) v.n = +cfg.nota - 1; if (cfg.completas) v.st = 'FINISHED';
-  const q = `query($y:MediaType,$f:[MediaFormat],$c:CountryCode,$g:[String],$t:[String],$s:[MediaSort],$p:Int,$n:Int,$st:MediaStatus){Page(page:$p,perPage:40){pageInfo{hasNextPage} media(type:$y,format_in:$f,countryOfOrigin:$c,genre_in:$g,tag_in:$t,sort:$s,isAdult:false,averageScore_greater:$n,status:$st){${CAMPOS}}}}`;
+  if (cfg.publico.length) v.t = [...(v.t || []), sorteia(cfg.publico)];
+  if (cfg.epocas.length) { const e = EPOCA[sorteia(cfg.epocas)]; if (e) { v.dg = e[1] * 10000; v.dl = (e[2] + 1) * 10000 } }
+  if (cfg.temporadas.length) v.se = sorteia(cfg.temporadas); if (cfg.anoTemp) v.sy = +cfg.anoTemp;
+  if (cfg.fama === 'famosas') v.pg = 59999; if (cfg.fama === 'escondidas') { v.pl = 20001; v.s = [sorteia(['SCORE_DESC', 'POPULARITY_DESC', 'FAVOURITES_DESC'])] }
+  if (cfg.tamanho) { const an = r.y === 'ANIME', [x, z] = an ? [13, 26] : [50, 150], g = an ? 'eg' : 'cg', l = an ? 'el' : 'cl'; if (cfg.tamanho !== 'curta') v[g] = cfg.tamanho === 'media' ? x : z; else v[g] = 0; if (cfg.tamanho !== 'longa') v[l] = (cfg.tamanho === 'curta' ? x : z) + 1 }
+  const q = `query($y:MediaType,$f:[MediaFormat],$c:CountryCode,$g:[String],$t:[String],$s:[MediaSort],$p:Int,$n:Int,$st:MediaStatus,$dg:FuzzyDateInt,$dl:FuzzyDateInt,$se:MediaSeason,$sy:Int,$pg:Int,$pl:Int,$eg:Int,$el:Int,$cg:Int,$cl:Int){Page(page:$p,perPage:40){pageInfo{hasNextPage} media(type:$y,format_in:$f,countryOfOrigin:$c,genre_in:$g,tag_in:$t,sort:$s,isAdult:false,averageScore_greater:$n,status:$st,startDate_greater:$dg,startDate_lesser:$dl,season:$se,seasonYear:$sy,popularity_greater:$pg,popularity_lesser:$pl,episodes_greater:$eg,episodes_lesser:$el,chapters_greater:$cg,chapters_lesser:$cl){${CAMPOS}}}}`;
   // omite os vazios: o AniList trata nulo como filtro
   const usa = Object.fromEntries(Object.entries(v).filter(([, x]) => x != null)), limpa = q.replace(/(\w+):\$(\w+),?/g, (t, n, x) => x === 'p' || x in usa ? t : '').replace(/\$(\w+):(\[?\w+\]?),?/g, (t, x) => x === 'p' || x in usa ? t : '');
+  // recorte pequeno: percorre as páginas em ordem e não repete a que já veio
+  if (nFiltros()) { delete usa.s; usa.s = [cfg.fama === 'escondidas' ? 'SCORE_DESC' : 'POPULARITY_DESC']; const ch = JSON.stringify([usa, cfg]), pg = (folhas.get(ch) ?? 0) + 1; if (pg > 90) return false; const d = await api(limpa, { ...usa, p: pg }); folhas.set(ch, d.Page.pageInfo.hasNextPage ? pg : 99); guarda(d.Page.media); return true }
   let p = 1 + Math.floor(Math.random() ** 1.5 * 6), d = await api(limpa, { ...usa, p }); if (!d.Page.media.length && p > 1) d = await api(limpa, { ...usa, p: 1 }); guarda(d.Page.media) }
 let usadas = new Set();
 async function porRecomendacao() {
@@ -144,23 +178,24 @@ async function porRecomendacao() {
   const ids = embaralha([...c.keys()]).slice(0, 45); if (!ids.length) return false;
   const f = await api(`query($i:[Int]){Page(perPage:50){media(id_in:$i){${CAMPOS}}}}`, { i: ids }); guarda(f.Page.media.map(m => ({ ...m, ...c.get(m.id) }))); return true }
 /* tira da reserva uma mão variada */
-function escolhe(n, ja) {
-  const l = [...reserva.values()].filter(serve).map(m => ({ m, v: nota(m) + Math.random() * .8 })).sort((a, b) => b.v - a.v), mista = cfg.tipos.length !== 1, out = [], usa = new Set(ja.map(m => m.id)), cont = {}, forte = {}; ja.forEach(m => { cont[tipoDe(m)] = (cont[tipoDe(m)] || 0) + 1 });
+function escolhe(n, ja, folga = false) {
+  const l = [...reserva.values()].filter(serve).map(m => ({ m, v: nota(m) + Math.random() * .8 })).sort((a, b) => b.v - a.v), mista = !folga && cfg.tipos.length !== 1 && !soAnime(), out = [], usa = new Set(ja.map(m => m.id)), cont = {}, forte = {}; ja.forEach(m => { cont[tipoDe(m)] = (cont[tipoDe(m)] || 0) + 1 });
   const lig = new Set(ja.flatMap(m => m.relations.edges.map(e => e.node.id))), teto = Math.ceil((n + ja.length) / Math.max(2, Math.min(3, cfg.tipos.length || 3))) + 1;
-  const minimo = refs.length || !perfil ? -9 : -.15;
-  for (const { m, v } of l) { if (out.length >= n) break; if (v < minimo) break; if (usa.has(m.id) || lig.has(m.id)) continue; const k = tipoDe(m), f = temasDe(m)[0]; if (mista && (cont[k] || 0) >= teto) continue; if (!cfg.quer.length && !refs.length && (forte[f] || 0) >= 3) continue; cont[k] = (cont[k] || 0) + 1; forte[f] = (forte[f] || 0) + 1; usa.add(m.id); m.relations.edges.forEach(e => lig.add(e.node.id)); out.push(m) }
+  const minimo = refs.length || !perfil || nFiltros() ? -9 : -.15;
+  for (const { m, v } of l) { if (out.length >= n) break; if (v < minimo) break; if (usa.has(m.id) || lig.has(m.id)) continue; const k = tipoDe(m), f = temasDe(m)[0]; if (mista && (cont[k] || 0) >= teto) continue; if (!folga && !nFiltros() && (forte[f] || 0) >= 3) continue; cont[k] = (cont[k] || 0) + 1; forte[f] = (forte[f] || 0) + 1; usa.add(m.id); m.relations.edges.forEach(e => lig.add(e.node.id)); out.push(m) }
   return out }
 async function girar() {
+  if (movel()) tela('mesa'); else $('filtros').open = false;
   const eu = ++giro, vivo = () => eu === giro, leva = +cfg.qtd; for (const m of mao) if (!m.aberta && !m.fim && !refs.length) { delete m.img; delete m.pronta; reserva.set(m.id, m) }
   mao = []; sel = 0; QTD = leva; procurando = true; parado = false; embaralhaCena(vivo); desenha();
-  const poeNaMao = () => { for (const m of escolhe(leva - mao.length, mao)) { reserva.delete(m.id); m.motivo = motivo(m); mao.push(m) } desenha(); return mao.length >= leva };
+  const poeNaMao = folga => { for (const m of escolhe(leva - mao.length, mao, folga)) { reserva.delete(m.id); m.motivo = motivo(m); mao.push(m) } desenha(); return mao.length >= leva };
   const conta = () => diz(`${mao.length} de ${leva} cartas. Procurando mais.`);
   try {
     if ([...reserva.values()].filter(serve).length >= leva * 1.6) poeNaMao();
-    for (let i = 0, vazias = 0; i < 9 && vazias < 5 && mao.length < leva && vivo() && !parado; i++) { conta(); const antes = mao.length; if (i % 2 === 0 && (refs.length || amadas.length)) { if (!await porRecomendacao()) await porTema() } else await porTema(); if (!vivo()) return; if (i || !cfg.tipos.length && !(refs.length || amadas.length) || cfg.tipos.length) { if (poeNaMao()) break } vazias = mao.length > antes ? 0 : vazias + 1 }
-    if (!vivo()) return; if (mao.length < leva && !parado) poeNaMao(); procurando = false; QTD = mao.length || leva;
+    for (let i = 0, vazias = 0; i < 9 && vazias < 5 && mao.length < leva && vivo() && !parado; i++) { conta(); const antes = mao.length; if ((nFiltros() > 1 ? i % 3 === 0 : i % 2 === 0) && !(soAnime() && i) && (refs.length || amadas.length)) { if (!await porRecomendacao()) await porTema() } else await porTema(); if (!vivo()) return; if (i || !cfg.tipos.length && !(refs.length || amadas.length) || cfg.tipos.length) { if (poeNaMao()) break } vazias = mao.length > antes ? 0 : vazias + 1 }
+    if (!vivo()) return; if (mao.length < leva && !parado) { poeNaMao(); poeNaMao(true) } procurando = false; QTD = mao.length || leva;
     diz(mao.length ? `${mao.length} cartas na mesa.` + (mao.length < leva && !parado ? ' Não achei mais com esses filtros agora.' : ` As que você virar não voltam por ${PRAZO} dias.`) : parado ? 'Busca parada.' : 'Nada novo passou nos filtros. Tire algum e gire de novo.');
-  } catch (e) { if (!vivo()) return; procurando = false; QTD = mao.length || leva; diz(e.message + (mao.length ? '' : ' Gire de novo daqui a pouco.')) }
+  } catch (e) { if (!vivo()) return; procurando = false; QTD = mao.length || leva; diz(e.message) }
   desenha(); setTimeout(() => adianta(eu), 4000) }
 /* deixa a próxima mão meio pronta */
 async function adianta(eu) { try { for (let i = 0; i < 3 && eu === giro && !document.hidden && !procurando && [...reserva.values()].filter(serve).length < +cfg.qtd * 2.5; i++) i % 2 ? await porTema() : await porRecomendacao() || await porTema() } catch { } }
@@ -187,7 +222,7 @@ const toque = matchMedia('(pointer:coarse)').matches, semMov = matchMedia('(pref
 let lugares = [], soVerso = false, cena = 0;
 const prepara = m => { if (m.img) return; m.img = el('img', { alt: '' }); const ok = () => { if (!m.pronta) { m.pronta = true; desenha(); if (cfg.auto) viraProntas() } }; m.img.onload = ok; m.img.onerror = () => { m.img.style.visibility = 'hidden'; ok() }; setTimeout(ok, 6000); m.img.src = m.coverImage.extraLarge || m.coverImage.large };
 const fechadas = () => mao.filter(m => m.pronta && !m.aberta);
-function abre(m, escolheEsta = true) { if (!m || m.aberta || !m.pronta) return; m.aberta = true; vistos[m.id] = DIA(); const ks = Object.keys(vistos); if (ks.length > 3000) for (const k of ks) if (DIA() - vistos[k] >= PRAZO) delete vistos[k]; poe('vistos', vistos); const i = mao.indexOf(m); if (escolheEsta || !mao[sel]?.aberta) sel = i; desenha() }
+function abre(m, escolheEsta = true) { if (!m || m.aberta || !m.pronta) return; m.aberta = true; if (toque && escolheEsta) navigator.vibrate?.(9); vistos[m.id] = DIA(); const ks = Object.keys(vistos); if (ks.length > 3000) for (const k of ks) if (DIA() - vistos[k] >= PRAZO) delete vistos[k]; poe('vistos', vistos); const i = mao.indexOf(m); if (escolheEsta || !mao[sel]?.aberta) sel = i; desenha() }
 let virando = false; async function viraProntas() { if (virando) return; virando = true; while (!soVerso && !cena && fechadas().length) { abre(fechadas()[0], false); await espera(semMov.matches ? 0 : 130) } virando = false }
 function lugar(i) {
   const verso = el('span', { class: 'verso' }), capa = el('span', { class: 'capa' }), nome = el('span', { class: 'nome' }), rap = el('div', { class: 'rapidos' }),
@@ -204,7 +239,7 @@ function pinta(L, i) {
   if (tinha) (L.rap.querySelector('button') || L.btn).focus({ preventScroll: true }) }
 function desenhaGrade() { const g = $('grade'), total = mao.length || procurando ? QTD : 0; while (lugares.length > total) lugares.pop().li.remove(); while (lugares.length < total) { const L = lugar(lugares.length); lugares.push(L); g.append(L.li) } lugares.forEach(pinta) }
 function desenha() {
-  const foco = document.activeElement?.dataset?.i; $('girar').textContent = procurando ? 'Parar' : 'Girar'; mao.forEach(prepara);
+  const foco = document.activeElement?.dataset?.i; $('girar').textContent = procurando ? 'Parar' : 'Girar'; $('giraNav').lastElementChild.textContent = procurando ? 'Parar' : 'Girar'; $('giraNav').classList.toggle('girando', procurando); mao.forEach(prepara);
   if (!cena) desenhaGrade(); const n = cena || soVerso ? 0 : fechadas().length; $('virar').hidden = !n; $('virar').textContent = n > 1 ? `Virar as ${n} prontas` : 'Virar a pronta';
   if (foco != null && !cena && +foco !== sel) lugares[sel]?.btn.focus({ preventScroll: true }); tira() }
 const centro = () => { const r = $('grade').getBoundingClientRect(), h = lugares[0]?.li.offsetHeight || 300; return { x: r.left + r.width / 2, y: Math.max(r.top, 0) + h / 2 + 20 } };
@@ -232,7 +267,13 @@ function trailer(m) {
   caixa.append(el('button', { 'aria-label': 'Tocar o trailer de ' + titulo(m), onclick() { caixa.replaceChildren(el('iframe', { src: yt ? `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1` : `https://www.dailymotion.com/embed/video/${id}?autoplay=1`, title: 'Trailer de ' + titulo(m), allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' })); caixa.firstChild.focus() } }, el('img', { src: yt ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : 'https://www.dailymotion.com/thumbnail/video/' + id, alt: '', onerror() { this.remove() } }), el('span', {}, ic('toca'), 'Tocar trailer')));
   return el('div', { class: 'trailer' }, caixa, el('p', {}, el('a', { href: fora, target: '_blank', rel: 'noopener' }, `Abrir no ${yt ? 'YouTube' : 'Dailymotion'}`))) }
 const acoes = m => { const b = (f, i, n, c) => el('button', { class: c, onclick: () => marca(m, f) }, ic(m.fim === f ? 'volta' : i), m.fim === f ? (f === 'Q' ? 'Tirar da minha lista' : 'Desfazer') : n); return el('div', { class: 'acoes' }, b('Q', 'guarda', m.type === 'ANIME' ? 'Quero assistir' : 'Quero ler', 'quero'), b('X', 'nao', 'Não gostei'), b('K', 'certo', 'Já vi')) };
-const folha = v => { if (v && innerWidth > 820) return; const t = $('tira'); if (v === t.classList.contains('aberta')) return; t.classList.toggle('aberta', v); $('veu').classList.toggle('aberta', v); if (v) { t.scrollTop = 0; t.focus({ preventScroll: true }) } else { t.querySelector('iframe')?.remove(); tiraAtual = ''; tiraDe = null; tira(); lugares[sel]?.btn.focus({ preventScroll: true }) } };
+const folha = (v, hist = true) => { if (v && !movel()) return; const t = $('tira'); if (v === t.classList.contains('aberta')) return; t.style.transform = ''; t.classList.toggle('aberta', v); $('veu').classList.toggle('aberta', v); if (hist) camada(v ? 'folha' : null); if (v) { t.scrollTop = 0; t.focus({ preventScroll: true }) } else { t.querySelector('iframe')?.remove(); tiraAtual = ''; tiraDe = null; tira(); lugares[sel]?.btn.focus({ preventScroll: true }) } };
+/* gestos na folha: arrasta para baixo fecha, para os lados troca de carta */
+{ const t = $('tira'); let x0, y0, eixo; t.addEventListener('touchstart', e => { if (!t.classList.contains('aberta') || e.touches.length > 1 || e.target.closest('iframe')) { eixo = 'nao'; return } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; eixo = '' }, { passive: true });
+  t.addEventListener('touchmove', e => { if (eixo === 'nao' || x0 == null) return; const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0; if (!eixo) { if (Math.abs(dx) < 9 && Math.abs(dy) < 9) return; eixo = Math.abs(dx) > Math.abs(dy) * 1.4 ? 'x' : dy > 0 && t.scrollTop <= 0 ? 'y' : 'nao' } if (eixo === 'nao') return; e.preventDefault(); t.style.transition = 'none'; t.style.transform = eixo === 'y' ? `translateY(${Math.max(0, dy)}px)` : `translateX(${dx * .45}px)` }, { passive: false });
+  t.addEventListener('touchend', e => { if (eixo !== 'x' && eixo !== 'y') return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; t.style.transition = 'transform .2s'; t.style.transform = ''; if (eixo === 'y' && dy > 110) folha(false); if (eixo === 'x' && Math.abs(dx) > 70) { const ab = mao.map((m, i) => m.aberta ? i : -1).filter(i => i >= 0), k = ab.indexOf(sel) + (dx < 0 ? 1 : -1); if (ab[k] != null) { sel = ab[k]; desenha(); t.scrollTop = 0 } } eixo = 'nao' }) }
+
+/* ---------- telas do celular ---------- */
 let tiraAtual = '', tiraDe = null;
 function tira() {
   const t = $('tira'), m = cena || !mao[sel]?.aberta ? null : mao[sel], tem = !m && !cena && fechadas().length > 0, k = m ? m.id + (m.fim || '') : 'v' + procurando + tem + !!cena; if (k === tiraAtual) return; tiraAtual = k;
@@ -244,21 +285,36 @@ function tira() {
   $('ambiente').style.backgroundImage = `url("${CSS.escape ? m.coverImage.large.replace(/["\\\n]/g, '') : ''}")`;
   const nome = titulo(m), alt = m.title.romaji && m.title.romaji !== nome ? m.title.romaji : '', links = []; const vistoS = new Set(); for (const l of m.externalLinks) if (l.type === 'STREAMING' && urlOk(l.url) && !vistoS.has(l.site) && links.length < 5) { vistoS.add(l.site); links.push(el('a', { href: l.url, target: '_blank', rel: 'noopener' }, l.site)) }
   const extras = [s ? el('a', { href: 'https://translate.google.com/?sl=en&tl=pt&op=translate&text=' + encodeURIComponent(s.slice(0, 1500)), target: '_blank', rel: 'noopener' }, 'Traduzir sinopse') : null, el('a', { href: urlOk(m.siteUrl) || 'https://anilist.co', target: '_blank', rel: 'noopener' }, 'Abrir no AniList'), el('button', { class: 'lisa', onclick: e => partilha(m, e.target) }, 'Compartilhar')].filter(Boolean);
-  t.append(el('div', { class: 'luz-capa', style: `background-image:url("${m.coverImage.large.replace(/["\\\n]/g, '')}")` }), el('button', { class: 'fecha', onclick: () => folha(false) }, 'Fechar'), el('div', { class: 'ficha-topo' }, el('img', { src: m.coverImage.extraLarge, alt: '' }), el('div', {}, el('h2', { class: nome.length > 48 ? 'longo' : null }, nome), alt ? el('p', { class: 'alt' }, alt) : null, el('dl', { class: 'dados' }, ...dado('Tipo', TIPOS[tipoDe(m)]), ...dado(anime ? 'Episódios' : 'Capítulos', tipoDe(m) === 'filme' ? null : anime ? m.episodes : m.chapters), ...dado('Ano', m.startDate?.year), ...dado('Situação', SIT[m.status]), ...dado('Nota', m.averageScore && m.averageScore + ' de 100'), ...dado('Estúdio', anime && m.studios.nodes[0]?.name)))),
+  t.append(...[el('div', { class: 'luz-capa', style: `background-image:url("${m.coverImage.large.replace(/["\\\n]/g, '')}")` }), el('button', { class: 'fecha', onclick: () => folha(false) }, 'Fechar'), el('div', { class: 'ficha-topo' }, el('img', { src: m.coverImage.extraLarge, alt: '' }), el('div', {}, el('h2', { class: nome.length > 48 ? 'longo' : null }, nome), alt ? el('p', { class: 'alt' }, alt) : null, el('dl', { class: 'dados' }, ...dado('Tipo', TIPOS[tipoDe(m)]), ...dado(anime ? 'Episódios' : 'Capítulos', tipoDe(m) === 'filme' ? null : anime ? m.episodes : m.chapters), ...dado('Ano', m.startDate?.year), ...dado('Situação', SIT[m.status]), ...dado('Nota', m.averageScore && m.averageScore + ' de 100'), ...dado('Estúdio', anime && m.studios.nodes[0]?.name)))),
     el('p', { class: 'motivo' }, m.motivo), trailer(m), links.length ? el('p', { class: 'onde' }, el('strong', {}, anime ? 'Onde assistir: ' : 'Onde ler: '), ...links.flatMap((l, i) => i ? [', ', l] : [l])) : null, el('p', { class: 'sinopse', lang: 'en' }, s || 'O AniList não tem sinopse desta obra.'), el('p', { class: 'generos' }, temasDe(m).slice(0, 10).map(k => NOMES[k] || k).join(', ')), el('p', { class: 'extras' }, ...extras),
-    acoes(m)); t.scrollTop = 0 }
+    acoes(m)].filter(Boolean)); t.scrollTop = 0 }
 
 async function partilha(m, b) { const d = { title: titulo(m), text: `${titulo(m)}, que saiu para mim no Magnum Opus`, url: urlOk(m.siteUrl) || location.href }; try { if (navigator.share) await navigator.share(d); else { await navigator.clipboard.writeText(d.text + ': ' + d.url); b.textContent = 'Copiado' } } catch (e) { if (e.name !== 'AbortError') b.textContent = 'Não consegui copiar' } }
 
 /* ---------- filtros ---------- */
+let pincel = 'quer';
+function listaFiltros() {
+  const f = (k, x) => () => { cfg[k] = Array.isArray(cfg[k]) ? cfg[k].filter(y => y !== x) : '' }, tmp = cfg.temporadas.map(x => [TEMPORADA[x].split(' (')[0], f('temporadas', x)]);
+  return [...(CLIMA[cfg.clima] ? [[CLIMA[cfg.clima][0], f('clima')]] : []), ...cfg.quer.map(k => [NOMES[k], f('quer', k)]), ...cfg.evita.map(k => ['Sem ' + NOMES[k].toLowerCase(), f('evita', k), true]), ...cfg.epocas.map(k => [EPOCA[k][0], f('epocas', k)]), ...tmp, ...(cfg.anoTemp ? [['Temporadas de ' + cfg.anoTemp, f('anoTemp')]] : []), ...cfg.publico.map(k => [k, f('publico', k)]), ...(cfg.tamanho ? [[TAMANHO[cfg.tamanho], f('tamanho')]] : []), ...(cfg.fama ? [[FAMA[cfg.fama], f('fama')]] : []), ...(+cfg.nota ? [['Nota ' + cfg.nota + ' ou mais', () => { cfg.nota = '0' }]] : []), ...(cfg.completas ? [['Completas', () => { cfg.completas = false }]] : []), ...refs.map(x => ['Como ' + titulo(x), () => { refs = refs.filter(y => y !== x); zeraReserva() }])] }
+const nFiltros = () => listaFiltros().length;
 function mudou() { salvaCfg(); desenhaFiltro() }
 function desenhaFiltro() {
   $('tipos').replaceChildren(el('b', {}, 'Sortear'), ...[['', 'Tudo'], ...Object.entries(TIPOS)].map(([k, n]) => { const on = k ? cfg.tipos.includes(k) : !cfg.tipos.length; return el('button', { class: 'ficha' + (on ? ' sim' : ''), 'aria-pressed': String(on), 'data-t': k, onclick() { cfg.tipos = !k ? [] : on ? cfg.tipos.filter(x => x !== k) : [...cfg.tipos, k]; mudou(); $('tipos').querySelector(`[data-t="${k}"]`).focus() } }, n) }));
-  const st = k => cfg.quer.includes(k) ? 'sim' : cfg.evita.includes(k) ? 'nao' : ''; for (const [id, l] of [['fichas', GEN], ['fichasT', TAG]]) $(id).replaceChildren(...Object.entries(l).map(([k, n]) => el('button', { class: 'ficha ' + st(k), 'data-k': k, 'aria-label': n + ({ sim: ', pedido', nao: ', evitado' }[st(k)] || ''), onclick() { const e = st(k); cfg.quer = cfg.quer.filter(x => x !== k); cfg.evita = cfg.evita.filter(x => x !== k); if (!e) cfg.quer.push(k); else if (e === 'sim') cfg.evita.push(k); mudou(); [...$(id).children].find(b => b.dataset.k === k).focus() } }, n)));
-  const n = a => a.map(k => NOMES[k].toLowerCase()).join(', '); $('resumo').textContent = [cfg.quer.length ? 'quero ' + n(cfg.quer) : '', cfg.evita.length ? 'sem ' + n(cfg.evita) : '', refs.length ? 'parecidas com ' + refs.map(titulo).join(', ') : '', +cfg.nota ? 'nota ' + cfg.nota + ' ou mais' : '', cfg.completas ? 'só completas' : ''].filter(Boolean).join('; ');
-  $('refs').replaceChildren(...refs.map(r => el('button', { class: 'ficha sim', 'aria-label': 'Tirar ' + titulo(r), onclick() { refs = refs.filter(x => x !== r); reserva.clear(); desenhaFiltro() } }, titulo(r) + '  ×')));
+  const st = k => cfg.quer.includes(k) ? 'sim' : cfg.evita.includes(k) ? 'nao' : '';
+  $('pincel').replaceChildren(...[['quer', 'Quero'], ['evita', 'Evitar']].map(([p, n]) => el('button', { class: p + (pincel === p ? ' on' : ''), 'aria-pressed': String(pincel === p), onclick() { pincel = p; desenhaFiltro(); $('pincel').querySelector('.' + p).focus() } }, n)));
+  $('dicaPincel').textContent = pincel === 'quer' ? 'Escolha o que você quer ver.' : 'Escolha o que não pode aparecer.';
+  for (const [id, l] of [['fichas', GEN], ['fichasT', TAG]]) $(id).replaceChildren(...Object.entries(l).map(([k, n]) => el('button', { class: 'ficha ' + st(k), 'data-k': k, 'aria-label': n + ({ sim: ', pedido', nao: ', evitado' }[st(k)] || ''), onclick() { const ja = cfg[pincel].includes(k); cfg.quer = cfg.quer.filter(x => x !== k); cfg.evita = cfg.evita.filter(x => x !== k); if (!ja) cfg[pincel].push(k); mudou(); [...$(id).children].find(b => b.dataset.k === k).focus() } }, n)));
+  $('linhaModo').hidden = cfg.quer.length < 2;
+  const grupo = (id, ops, chave, varios) => $(id).replaceChildren(...ops.map(([k, n]) => { const on = varios ? cfg[chave].includes(k) : cfg[chave] === k; return el('button', { class: 'ficha' + (on ? ' sim' : ''), 'aria-pressed': String(on), 'data-k': k, onclick() { cfg[chave] = varios ? on ? cfg[chave].filter(x => x !== k) : [...cfg[chave], k] : on && chave !== 'qtd' ? '' : k; mudou(); [...$(id).children].find(b => b.dataset.k === k).focus() } }, n) }));
+  const pares = o => Object.entries(o).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]);
+  grupo('gClima', pares(CLIMA), 'clima'); grupo('gEpoca', ['novas', '2020', '2010', '2000', '1990', '1980'].map(k => [k, EPOCA[k][0]]), 'epocas', true); grupo('gTemp', pares(TEMPORADA), 'temporadas', true); grupo('gPublico', pares(PUBLICO), 'publico', true); grupo('gTamanho', pares(TAMANHO), 'tamanho'); grupo('gFama', pares(FAMA), 'fama'); grupo('gQtd', [['12', '12 cartas'], ['24', '24 cartas']], 'qtd');
+  const at = cfg.temporadas.length === 1 && cfg.temporadas[0] === AGORA && +cfg.anoTemp === ANO; $('gTemp').prepend(el('button', { class: 'ficha' + (at ? ' sim' : ''), 'aria-pressed': String(at), onclick() { cfg.temporadas = at ? [] : [AGORA]; cfg.anoTemp = at ? '' : String(ANO); mudou(); $('gTemp').firstChild.focus() } }, 'Temporada atual'));
+  if (!$('anoTemp').options.length) $('anoTemp').append(el('option', { value: '' }, 'qualquer'), ...Array.from({ length: ANO - 1979 }, (_, i) => el('option', { value: ANO - i }, String(ANO - i)))); $('anoTemp').value = cfg.anoTemp; $('dicaTam').hidden = !cfg.tamanho;
+  // etiquetas do que está ligado, cada uma se desliga num toque
+  const l = listaFiltros(), et = ([n, tira, nao]) => el('button', { class: 'etiqueta' + (nao ? ' nao' : ''), 'aria-label': 'Tirar filtro: ' + n, onclick() { tira(); mudou() } }, n, ic('nao')); $('ativos').replaceChildren(...l.map(et)); $('resumo').textContent = l.length ? String(l.length) : ''; $('nFiltros').hidden = !l.length; $('nFiltros').textContent = l.length;
+  $('refs').replaceChildren(...refs.map(r => el('button', { class: 'ficha sim', 'aria-label': 'Tirar ' + titulo(r), onclick() { refs = refs.filter(x => x !== r); zeraReserva(); desenhaFiltro() } }, titulo(r) + '  ×')));
   $('gostos').replaceChildren(...gostos.map(r => el('button', { type: 'button', class: 'ficha sim', 'aria-label': 'Tirar ' + titulo(r), onclick() { gostos = gostos.filter(x => x !== r); desenhaFiltro() } }, titulo(r) + '  ×'))); $('usaMao').disabled = gostos.length < 3; $('usaMao').textContent = gostos.length < 3 ? `Faltam ${3 - gostos.length}` : 'Usar estas';
-  $('qtd').value = cfg.qtd; $('nota').value = cfg.nota; $('completas').checked = cfg.completas; $('auto').checked = cfg.auto; document.querySelectorAll('[name=modo]').forEach(x => x.checked = x.value === cfg.modo) }
+  $('nota').value = cfg.nota; $('completas').checked = cfg.completas; $('auto').checked = $('auto2').checked = cfg.auto; document.querySelectorAll('[name=modo]').forEach(x => x.checked = x.value === cfg.modo) }
 function buscador(campo, lista, escolheu) {
   let t, n = 0; const some = () => lista.replaceChildren();
   campo.addEventListener('input', () => { clearTimeout(t); const q = campo.value.trim(), eu = ++n; if (q.length < 2) { some(); return } t = setTimeout(async () => { try { const d = await api(`query($q:String){Page(perPage:8){media(search:$q,isAdult:false,sort:SEARCH_MATCH){${LEVE} coverImage{medium}}}}`, { q }); if (eu !== n) return; lista.replaceChildren(...(d.Page.media.length ? d.Page.media.map(m => el('li', {}, el('button', { type: 'button', onclick() { escolheu(m); campo.value = ''; some(); campo.focus() } }, el('img', { src: m.coverImage.medium, alt: '' }), el('span', {}, titulo(m), el('small', {}, TIPOS[tipoDe(m)]))))) : [el('li', {}, 'Nada com esse nome.')])) } catch (e) { if (eu === n) lista.replaceChildren(el('li', {}, e.message)) } }, 450) });
@@ -282,22 +338,23 @@ $('semPerfil').onclick = () => { vista('mesa'); girar() };
 $('comecar').onclick = () => { $('jeitos').scrollIntoView({ behavior: semMov.matches ? 'auto' : 'smooth' }); if (innerWidth > 820) $('uAni').focus({ preventScroll: true }); else $('tJeitos').focus({ preventScroll: true }) };
 $('marca').onclick = () => { if (!perfil) vista('inicio') };
 const CLIENTE = String(self.MAGNUM_CONFIG?.anilistClientId || '').replace(/\D/g, ''); $('entrar').hidden = !CLIENTE; $('entrar').onclick = () => { location.href = `https://anilist.co/api/v2/oauth/authorize?client_id=${CLIENTE}&response_type=token` };
-$('abrePerfil').onclick = () => { if (!perfil) { vista('inicio'); $('jeitos').scrollIntoView(); return } infoPerfil(); $('dlgPerfil').showModal() };
-function infoPerfil() { const mal = perfil.de === 'mal', falta = mal && perfil.tipos?.length === 1; $('pNome').textContent = perfil.nome; $('pInfo').textContent = `${perfil.total} obras, lidas em ${new Date(perfil.quando).toLocaleDateString('pt-BR')}.` + (falta ? ` Só veio a lista de ${perfil.tipos === 'A' ? 'anime; se quiser, adicione a de mangá' : 'mangá; se quiser, adicione a de anime'}.` : '') + (token() ? ' O que você marcar em “Quero” vai também para o seu AniList.' : ''); $('pAtualiza').hidden = mal || perfil.de === 'mao'; $('pArquivo').hidden = !mal }
+$('abrePerfil').onclick = () => tela('perfil');
+function infoPerfil() { $('pTroca').textContent = perfil ? 'Trocar de perfil' : 'Escolher perfil'; if (!perfil) { $('pNome').textContent = 'Sem perfil'; $('pInfo').textContent = 'Conte o que você já viu para o sorteio acertar mais.'; $('pAtualiza').hidden = $('pArquivo').hidden = true; return } const mal = perfil.de === 'mal', falta = mal && perfil.tipos?.length === 1; $('pNome').textContent = perfil.nome; $('pInfo').textContent = `${perfil.total} obras, lidas em ${new Date(perfil.quando).toLocaleDateString('pt-BR')}.` + (falta ? ` Só veio a lista de ${perfil.tipos === 'A' ? 'anime; se quiser, adicione a de mangá' : 'mangá; se quiser, adicione a de anime'}.` : '') + (token() ? ' O que você marcar em “Quero” vai também para o seu AniList.' : ''); $('pAtualiza').hidden = mal || perfil.de === 'mao'; $('pArquivo').hidden = !mal }
 $('pArquivo').onclick = () => $('arqMal').click();
-$('pFechar').onclick = () => $('dlgPerfil').close();
-$('pTroca').onclick = () => { $('dlgPerfil').close(); giro++; procurando = false; mao = []; poe('token', null); poe('mal', null); aplicaPerfil(null); desenha(); diz('') };
-$('pEsquece').onclick = () => { vistos = {}; poe('vistos', vistos); $('dlgPerfil').close(); diz('Pronto. As cartas já mostradas podem voltar; as marcadas continuam de fora.') };
+$('pFechar').onclick = () => $('dlgPerfil').close(); $('pTemas').onclick = () => $('dlgTemas').showModal();
+document.querySelectorAll('#navega [data-tela]').forEach(b => b.onclick = () => tela(b.dataset.tela)); $('giraNav').onclick = () => $('girar').click();
+$('pTroca').onclick = () => { if (movel()) tela('mesa'); else $('dlgPerfil').close(); giro++; procurando = false; mao = []; poe('token', null); poe('mal', null); aplicaPerfil(null); desenha(); diz('') };
+$('pEsquece').onclick = () => { vistos = {}; poe('vistos', vistos); zeraReserva(); $('pInfo').textContent = 'Pronto. As cartas já mostradas podem voltar; as que você marcou continuam de fora.' };
 $('pAtualiza').onclick = async () => { const b = $('pAtualiza'); b.disabled = true; try { aplicaPerfil(await perfilAniList(perfil.nome, !!token())); $('pInfo').textContent = `${perfil.total} obras, atualizadas agora.` } catch (e) { $('pInfo').textContent = e.message } b.disabled = false };
-$('abreLista').onclick = () => { aba = 'Q'; desenhaLista(); $('dlgLista').showModal() }; $('fechaLista').onclick = () => $('dlgLista').close();
+$('abreLista').onclick = () => tela('lista'); $('fechaLista').onclick = () => $('dlgLista').close();
 $('abreTemas').onclick = () => $('dlgTemas').showModal(); $('fechaTemas').onclick = () => $('dlgTemas').close();
 $('girar').onclick = () => { if (procurando) { parado = true; giro++; procurando = false; QTD = mao.length; cena = 0; soVerso = false; $('grade').classList.remove('cena'); lugares.forEach(L => L.li.getAnimations().forEach(a => a.cancel())); $('grade').replaceChildren(); lugares = []; diz(mao.length ? `Parei com ${mao.length} cartas.` : 'Busca parada.'); desenha() } else girar() };
-$('virar').onclick = () => viraProntas(); $('auto').onchange = e => { cfg.auto = e.target.checked; salvaCfg(); if (cfg.auto) viraProntas() };
-$('qtd').onchange = e => { cfg.qtd = e.target.value; mudou() }; $('nota').onchange = e => { cfg.nota = e.target.value; mudou() }; $('completas').onchange = e => { cfg.completas = e.target.checked; mudou() }; document.querySelectorAll('[name=modo]').forEach(x => x.onchange = () => { cfg.modo = x.value; mudou() });
-$('limpaFiltro').onclick = () => { Object.assign(cfg, { quer: [], evita: [], nota: '0', completas: false, modo: 'qualquer' }); if (refs.length) reserva.clear(); refs = []; mudou() };
-buscador($('bRef'), $('achadosRef'), m => { if (!refs.some(r => r.id === m.id)) refs.push(m); reserva.clear(); desenhaFiltro() }); buscador($('bMao'), $('achadosMao'), m => { if (!gostos.some(r => r.id === m.id)) gostos.push(m); desenhaFiltro() });
+$('virar').onclick = () => viraProntas(); $('auto').onchange = $('auto2').onchange = e => { cfg.auto = $('auto').checked = $('auto2').checked = e.target.checked; salvaCfg(); if (cfg.auto) viraProntas() };
+$('anoTemp').onchange = e => { cfg.anoTemp = e.target.value; mudou() }; $('nota').onchange = e => { cfg.nota = e.target.value; mudou() }; $('completas').onchange = e => { cfg.completas = e.target.checked; mudou() }; document.querySelectorAll('[name=modo]').forEach(x => x.onchange = () => { cfg.modo = x.value; mudou() });
+$('limpaFiltro').onclick = () => { Object.assign(cfg, { quer: [], evita: [], nota: '0', completas: false, modo: 'qualquer', clima: '', epocas: [], temporadas: [], anoTemp: '', publico: [], tamanho: '', fama: '' }); if (refs.length) zeraReserva(); refs = []; mudou() };
+buscador($('bRef'), $('achadosRef'), m => { if (!refs.some(r => r.id === m.id)) refs.push(m); zeraReserva(); desenhaFiltro() }); buscador($('bMao'), $('achadosMao'), m => { if (!gostos.some(r => r.id === m.id)) gostos.push(m); desenhaFiltro() });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && $('tira').classList.contains('aberta')) { folha(false); return } if (document.body.dataset.vista !== 'mesa' || document.querySelector('dialog[open]') || /SELECT|INPUT|SUMMARY|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.altKey || e.metaKey) return; const m = mao[sel], col = getComputedStyle($('grade')).gridTemplateColumns.split(' ').length;
+  if (e.key === 'Escape' && $('tira').classList.contains('aberta')) { folha(false); return } if (document.body.dataset.vista !== 'mesa' || telaAtual !== 'mesa' || document.querySelector('dialog[open]') || /SELECT|INPUT|SUMMARY|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.altKey || e.metaKey) return; const m = mao[sel], col = getComputedStyle($('grade')).gridTemplateColumns.split(' ').length;
   const mv = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: col, ArrowUp: -col }[e.key]; if (mv && mao.length) { e.preventDefault(); sel = Math.max(0, Math.min(mao.length - 1, sel + mv)); desenha(); lugares[sel]?.btn.focus({ preventScroll: false }); return }
   const k = e.key.toLowerCase(); if (k === 'g' && !procurando) girar(); if (k === 'v') viraProntas(); if (!m?.aberta) return; if (k === 'q') marca(m, 'Q'); if (k === 'n') marca(m, 'X'); if (k === 'j') marca(m, 'K') });
 
@@ -330,4 +387,4 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
   desenhaTemas(); aplicaPerfil(perfil); desenhaFiltro(); desenha(); leque(); const pede = new URLSearchParams(location.search).get('acao');
   const h = new URLSearchParams(location.hash.slice(1)); if (h.get('access_token')) { poe('token', { t: h.get('access_token'), fim: Date.now() + (+h.get('expires_in') || 31536000) * 1000 }); history.replaceState(null, '', location.pathname); vista('inicio'); $('jeitos').scrollIntoView(); avisa('Lendo a sua lista.'); comeca(() => perfilAniList(null, true)); return }
   if (pede === 'arquivo' && 'caches' in self) { history.replaceState(null, '', location.pathname); const c = await caches.open('magnum-recebido'), f = []; for (const k of await c.keys()) { const x = await c.match(k); f.push(new File([await x.blob()], decodeURIComponent(x.headers.get('x-nome') || 'arquivo'))); await c.delete(k) } if (f.length) { recebe(f); return } }
-  if (perfil) { diz(`Pronto, ${perfil.nome}. Clique em Girar.`); if (pede === 'girar') girar(); if (pede === 'lista') $('abreLista').click(); if (['anilist', 'login'].includes(perfil.de) && Date.now() - perfil.quando > 432e5) perfilAniList(perfil.nome, perfil.de === 'login' && !!token()).then(p => { const l = mao; aplicaPerfil(p); mao = l }).catch(() => { }) } })();
+  if (perfil) { diz(`Pronto, ${perfil.nome}. Clique em Girar.`); if (pede === 'girar') girar(); if (pede === 'lista') tela('lista'); if (['anilist', 'login'].includes(perfil.de) && Date.now() - perfil.quando > 432e5) perfilAniList(perfil.nome, perfil.de === 'login' && !!token()).then(p => { const l = mao; aplicaPerfil(p); mao = l }).catch(() => { }) } })();

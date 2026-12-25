@@ -48,7 +48,7 @@
     <form id="fMao"><h3>Sem lista</h3><p>Busque três ou mais obras de que você gosta.</p><label class="so-leitor" for="bMao">Buscar obra</label><input id="bMao" type="search" autocomplete="off" placeholder="nome da obra"><ul class="achados" id="achadosMao"></ul><div class="refs" id="gostos"></div><button class="ok" id="usaMao" disabled>Usar estas</button></form>
   </div>
   <p class="aviso" id="avisoEntrada" role="status"></p>
-  <p class="notas"><button class="lisa" id="semPerfil">Girar sem perfil</button><span>Grátis e sem cadastro. O que você marca fica só no seu aparelho.</span><span>Dados do <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>.</span><span>Versão 4.</span></p>
+  <p class="notas"><button class="lisa" id="semPerfil">Girar sem perfil</button><span>Grátis e sem cadastro. O que você marca fica só no seu aparelho.</span><span>Dados do <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>.</span><span>Versão 5.</span></p>
 </section>
 <main class="palco">
   <section class="esq">
@@ -57,25 +57,52 @@
     <details class="filtros" id="filtros">
       <summary><span class="ic ic-filtro" aria-hidden="true"></span>Filtros<span id="resumo"></span></summary>
       <div class="gaveta">
-        <div class="linha"><label>Trazer <select id="qtd"><option value="12">12 cartas</option><option value="24">24 cartas</option></select></label><label>Nota mínima <select id="nota"><option value="0">qualquer</option><option value="60">60</option><option value="70">70</option><option value="80">80</option></select></label><label><input type="checkbox" id="completas"> Só obras completas</label></div>
-        <div class="parecidas"><h3><label for="bRef">Parecidas com</label></h3><input id="bRef" type="search" autocomplete="off" placeholder="nome da obra"><ul class="achados" id="achadosRef"></ul><div class="refs" id="refs"></div></div>
-        <p>Nos gêneros e temas, clique uma vez para pedir, duas para evitar, três para limpar.</p>
-        <div><h3>Gêneros</h3><div class="fichas" id="fichas"></div></div>
-        <div><h3>Temas</h3><div class="fichas" id="fichasT"></div></div>
-        <div class="linha"><label><input type="radio" name="modo" value="qualquer" checked> Ter pelo menos um dos pedidos</label><label><input type="radio" name="modo" value="todos"> Ter todos os pedidos</label><button class="lisa" id="limpaFiltro">Limpar filtros</button></div>
+        <div class="cabeca"><h2>Filtros</h2><button class="lisa" id="limpaFiltro">Limpar tudo</button></div>
+        <section><h3>Clima</h3><div class="fichas" id="gClima"></div></section>
+        <section class="larga"><div class="cabeca"><h3>Gêneros e temas</h3><div class="pincel" id="pincel" role="group" aria-label="O que o toque faz"></div></div>
+          <p id="dicaPincel"></p><div class="fichas" id="fichas"></div><div class="fichas" id="fichasT"></div>
+          <div class="linha" id="linhaModo"><label><input type="radio" name="modo" value="qualquer" checked> Ter pelo menos um dos pedidos</label><label><input type="radio" name="modo" value="todos"> Ter todos os pedidos</label></div></section>
+        <section><h3>Época</h3><div class="fichas" id="gEpoca"></div></section>
+        <section><h3>Temporada do anime</h3><div class="fichas" id="gTemp"></div><div class="linha"><label>Ano <select id="anoTemp"></select></label></div></section>
+        <section><h3>Público</h3><div class="fichas" id="gPublico"></div></section>
+        <section><h3>Tamanho</h3><div class="fichas" id="gTamanho"></div><p id="dicaTam" hidden>Curta vai até 13 episódios ou 50 capítulos. Longa passa de 26 episódios ou 150 capítulos. Mangás em andamento quase nunca têm esse número e ficam de fora.</p></section>
+        <section><h3>Fama</h3><div class="fichas" id="gFama"></div></section>
+        <section><h3>Qualidade</h3><div class="linha"><label>Nota mínima <select id="nota"><option value="0">qualquer</option><option value="60">60</option><option value="70">70</option><option value="80">80</option></select></label><label><input type="checkbox" id="completas"> Só obras completas</label></div></section>
+        <section class="parecidas"><h3><label for="bRef">Parecidas com</label></h3><input id="bRef" type="search" autocomplete="off" placeholder="nome da obra"><ul class="achados" id="achadosRef"></ul><div class="refs" id="refs"></div></section>
+        <section><h3>Cartas por giro</h3><div class="fichas" id="gQtd"></div></section>
       </div>
     </details>
     </div>
-    <div class="mesa"><p class="status" id="status" role="status"></p><button class="virar" id="virar" hidden></button><label><input type="checkbox" id="auto"> Virar sozinhas</label></div>
+    <div class="ativos" id="ativos" aria-label="Filtros ligados"></div>
+    <div class="mesa"><p class="status" id="status" role="status"></p><button class="virar" id="virar" hidden></button><label class="so-pc"><input type="checkbox" id="auto"> Virar sozinhas</label></div>
     <ul class="grade" id="grade"></ul>
     <p class="teclas">No teclado: setas escolhem, Q quero, N não gostei, J já vi, G girar, V virar todas.</p>
-    <p class="rodape">Dados do <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Seu perfil e suas marcações ficam só neste aparelho. Versão 4.</p>
+    <p class="rodape">Dados do <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Seu perfil e suas marcações ficam só neste aparelho. Versão 5.</p>
   </section>
   <div class="veu" id="veu"></div>
   <aside class="tira" id="tira" aria-live="polite" tabindex="-1"></aside>
 </main>
+<nav class="abas-app" id="navega" aria-label="Principal">
+  <button data-tela="mesa" aria-current="page"><span class="ic ic-cartas" aria-hidden="true"></span><span>Mesa</span></button>
+  <button data-tela="filtros"><span class="ic ic-filtro" aria-hidden="true"></span><span>Filtros</span><b id="nFiltros" hidden></b></button>
+  <button class="gira" id="giraNav"><i><span class="simbolo"></span></i><span>Girar</span></button>
+  <button data-tela="lista"><span class="ic ic-guarda" aria-hidden="true"></span><span>Lista</span></button>
+  <button data-tela="perfil"><span class="ic ic-pessoa" aria-hidden="true"></span><span>Perfil</span></button>
+</nav>
 <dialog id="dlgLista"><h2>Minha lista</h2><div class="linha abas" id="abas"></div><div class="levar" id="listaObras"></div><div class="pe"><button class="lisa" id="fechaLista">Fechar</button></div></dialog>
-<dialog id="dlgPerfil"><h2 id="pNome"></h2><p id="pInfo"></p><div class="pe"><button class="lisa" id="pFechar">Fechar</button><button class="lisa" id="pEsquece">Esquecer cartas já mostradas</button><button class="lisa" id="pTroca">Trocar de perfil</button><button class="ok" id="pArquivo" hidden>Adicionar arquivo</button><button class="ok" id="pAtualiza">Atualizar lista</button></div></dialog>
+<dialog id="dlgPerfil"><h2>Perfil e ajustes</h2>
+  <div class="quem"><span class="simbolo"></span><div><h3 id="pNome"></h3><p id="pInfo"></p></div></div>
+  <div class="opcoes">
+    <button id="pAtualiza">Atualizar lista</button>
+    <button id="pArquivo" hidden>Adicionar arquivo do MyAnimeList</button>
+    <button id="pTroca">Trocar de perfil</button>
+    <button id="pTemas">Trocar o baralho</button>
+    <label>Virar as cartas sozinhas <input type="checkbox" id="auto2"></label>
+    <button id="pEsquece">Deixar voltar as cartas já mostradas</button>
+    <button data-instala>Instalar o app</button>
+  </div>
+  <p class="rodape">Dados do <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Perfil e marcações ficam só neste aparelho. Versão 5.</p>
+  <div class="pe"><span></span><button class="ok" id="pFechar">Fechar</button></div></dialog>
 <dialog id="dlgTemas"><h2>Escolha o baralho</h2><div class="galeria" id="temas" role="group" aria-label="Temas"></div><div class="pe"><span></span><button class="ok" id="fechaTemas">Pronto</button></div></dialog>
 <dialog id="dlgInst"><h2>Instalar o Magnum Opus</h2><p>Ele abre em janela própria, com ícone, e não ocupa quase nada.</p><ol class="passos" id="passos"></ol><div class="qr" id="qr"><img src="imagens/qr.svg" alt="QR Code do endereço do Magnum Opus" loading="lazy"><p>No celular, aponte a câmera para abrir e instalar por lá.</p></div><div class="pe"><button class="lisa" id="copia">Copiar endereço</button><button class="ok" id="instFecha">Fechar</button></div></dialog>
 <script src="config.js"></script>
