@@ -110,11 +110,11 @@ function pAparencia() {
     chave('Desenho no fundo', '', 'fundo'), toque ? chave('Vibrar ao virar', '', 'vibra') : null] }
 
 /* ---------- dados ---------- */
-const CHAVES = ['perfil', 'marcas', 'vistos', 'cfg', 'mal', 'mihon', 'envios', 'estantes'];
+const CHAVES = ['perfil', 'marcas', 'vistos', 'cfg', 'mal', 'mihon', 'envios', 'estantes', 'leva'];
 function salvaCopia() { const d = {}; for (const k of CHAVES) { const v = le(k, null); if (v != null) d[k] = v } const u = URL.createObjectURL(new Blob([JSON.stringify({ app: 'magnum-opus', versao: 1, quando: Date.now(), dados: d })], { type: 'application/json' })), a = el('a', { href: u, download: 'magnum-opus-copia.json' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); recado('Cópia salva. Leve o arquivo “magnum-opus-copia.json” para o outro aparelho e use “Restaurar cópia” lá.') }
 async function restauraCopia(f) {
   let j; try { j = JSON.parse(await f.text()) } catch { } const d = j?.dados, obj = x => x && typeof x === 'object' && !Array.isArray(x); if (j?.app !== 'magnum-opus' || !obj(d)) throw new ErroApi(`“${f.name}” não é uma cópia do Magnum Opus.`, 1);
-  for (const k of ['perfil', 'cfg', 'envios']) if (obj(d[k])) poe(k, d[k]); for (const k of ['mal', 'mihon']) poe(k, Array.isArray(d[k]) ? d[k] : null);
+  for (const k of ['perfil', 'cfg', 'envios', 'leva']) if (obj(d[k])) poe(k, d[k]); for (const k of ['mal', 'mihon']) poe(k, Array.isArray(d[k]) ? d[k] : null);
   if (Array.isArray(d.estantes)) { const l = estantes(); poe('estantes', [...l, ...d.estantes.filter(e => e?.i && e.n && !l.some(y => y.i === e.i))]) } if (obj(d.marcas)) poe('marcas', { ...marcas, ...d.marcas }); if (obj(d.vistos)) poe('vistos', { ...vistos, ...d.vistos }); location.reload(); return 'Restaurando.' }
 function pDados() {
   const nm = Object.keys(marcas).length, nv = Object.keys(vistos).filter(k => DIA() - vistos[k] < prazo()).length;
