@@ -185,6 +185,7 @@ function serve(m) {
   if (cfg.tamanho) { const an = m.type === 'ANIME', n = an ? m.episodes : m.chapters, [a, b] = an ? [13, 26] : [50, 150]; if (!n || (cfg.tamanho === 'curta' ? n > a : cfg.tamanho === 'media' ? n <= a || n > b : n <= b)) return false }
   if (cfg.fama && (cfg.fama === 'famosas' ? m.popularity < 60000 : m.popularity > 20000)) return false;
   const cl = CLIMA[cfg.clima]; if (cl && (!cl[1].some(k => m.genres.includes(k) || m.tags.some(t => t.name === k && t.rank >= 60)) || cl[2].some(tem))) return false;
+  if (danger && !pesada(m)) return false;
   if (cfg.evita.some(tem)) return false; if (cfg.quer.length && !(cfg.modo === 'todos' ? cfg.quer.every(tem) : cfg.quer.some(tem))) return false;
   // continuação de algo que a pessoa não viu não serve
   m.antes = relId(m, ['PREQUEL', 'PARENT']).filter(n => n.type === m.type && n.format !== 'MUSIC'); if (!cfg.continua && m.antes.length && !m.antes.some(n => conhecidas.has(n.id) || marcas[n.id]?.f === 'K')) return false;
@@ -215,6 +216,7 @@ async function porTema(k = tipoDaVez()) {
   const poe1 = t => { if (GEN[t]) v.g = [...(v.g || []), t]; else v.t = [...(v.t || []), t] };
   if (cfg.quer.length) (cfg.modo === 'todos' ? cfg.quer : [sorteia(cfg.quer)]).forEach(poe1);
   else if (CLIMA[cfg.clima]) poe1(sorteia(CLIMA[cfg.clima][1]));
+  else if (danger) poe1(sorteiaPesado(a));
   else { const bons = Object.entries(a).filter(([t, w]) => w > .12 && NOMES[t] && !cfg.evita.includes(t)).sort((x, y) => y[1] - x[1]).slice(0, cfg.ousadia === 'certo' ? 12 : 26); if (bons.length && !(cfg.ousadia === 'ousado' && Math.random() < .55)) { let z = Math.random() * bons.reduce((s, b) => s + b[1] ** 1.5, 0); for (const b of bons) { z -= b[1] ** 1.5; if (z <= 0) { poe1(b[0]); break } } } else if (Math.random() < .7) poe1(sorteia(Object.keys(GEN).filter(g => g !== 'Ecchi' && !cfg.evita.includes(g)))) }
   if (+cfg.nota) v.n = +cfg.nota - 1; if (cfg.completas) v.st = 'FINISHED';
   if (cfg.publico.length) v.t = [...(v.t || []), sorteia(cfg.publico)];
@@ -239,8 +241,8 @@ async function porRecomendacao() {
 function escolhe(n, ja, folga = false) {
   const l = [...reserva.values()].filter(serve).map(m => ({ m, v: nota(m) + Math.random() * ({ certo: .3, ousado: 1.8 }[cfg.ousadia] || .8) + (cfg.mistura !== 'gosto' && (m.type === 'ANIME') === (cfg.mistura === 'anime') ? 1 : 0) })).sort((a, b) => b.v - a.v), mista = !folga && cfg.tipos.length !== 1 && !soAnime(), out = [], usa = new Set(ja.map(m => m.id)), cont = {}, forte = {}; ja.forEach(m => { cont[tipoDe(m)] = (cont[tipoDe(m)] || 0) + 1 });
   const lig = new Set(ja.flatMap(m => m.relations.edges.map(e => e.node.id))), teto = Math.ceil((n + ja.length) / Math.max(2, Math.min(3, cfg.tipos.length || 3))) + 1;
-  const minimo = refs.length || !perfil || nFiltros() || cfg.ousadia === 'ousado' ? -9 : -.15;
-  for (const { m, v } of l) { if (out.length >= n) break; if (v < minimo) break; if (usa.has(m.id) || lig.has(m.id)) continue; const k = tipoDe(m), f = temasDe(m)[0]; if (mista && (cont[k] || 0) >= teto) continue; if (!folga && !nFiltros() && (forte[f] || 0) >= 3) continue; cont[k] = (cont[k] || 0) + 1; forte[f] = (forte[f] || 0) + 1; usa.add(m.id); m.relations.edges.forEach(e => lig.add(e.node.id)); out.push(m) }
+  const minimo = refs.length || !perfil || nFiltros() || danger || cfg.ousadia === 'ousado' ? -9 : -.15;
+  for (const { m, v } of l) { if (out.length >= n) break; if (v < minimo) break; if (usa.has(m.id) || lig.has(m.id)) continue; const k = tipoDe(m), f = temasDe(m)[0]; if (mista && (cont[k] || 0) >= teto) continue; if (!folga && !nFiltros() && !danger && (forte[f] || 0) >= 3) continue; cont[k] = (cont[k] || 0) + 1; forte[f] = (forte[f] || 0) + 1; usa.add(m.id); m.relations.edges.forEach(e => lig.add(e.node.id)); out.push(m) }
   return out }
 async function girar() {
   soltaAvulsa(); if (movel()) tela('mesa'); else $('filtros').open = false;
@@ -369,7 +371,7 @@ function buscador(campo, lista, escolheu) {
 
 /* ---------- temas ---------- */
 const TEMAS = { opus: ['Opus', '#0b1f21'], sistema: ['Sistema', '#0b1330'], vitoriano: ['Vitoriano', '#16211c'], lua: ['Lua de sangue', '#16050a'], seita: ['Seita imortal', '#dce8e0'], necro: ['Necromante', '#110c1e'] };
-function desenhaTemas() { const at = TEMAS[cfg.tema] ? cfg.tema : 'opus'; document.documentElement.dataset.tema = at; document.querySelector('meta[name=theme-color]').content = TEMAS[at][1]; $('nomeTema').textContent = TEMAS[at][0]; $('temas').style.setProperty('--anel', getComputedStyle(document.documentElement).getPropertyValue('--jb')); $('temas').replaceChildren(...Object.entries(TEMAS).map(([k, [n]]) => el('button', { 'data-t': k, 'aria-pressed': String(k === at), onclick() { cfg.tema = k; salvaCfg(); desenhaTemas(); $('temas').querySelector(`[data-t=${k}]`).focus() } }, el('i', { 'data-tema': k }), n))) }
+function desenhaTemas() { const at = TEMAS[cfg.tema] ? cfg.tema : 'opus'; document.documentElement.dataset.tema = danger ? 'danger' : at; document.querySelector('meta[name=theme-color]').content = danger ? '#0c0b0a' : TEMAS[at][1]; $('nomeTema').textContent = TEMAS[at][0]; $('temas').style.setProperty('--anel', getComputedStyle(document.documentElement).getPropertyValue('--jb')); $('temas').replaceChildren(...Object.entries(TEMAS).map(([k, [n]]) => el('button', { 'data-t': k, 'aria-pressed': String(k === at), onclick() { cfg.tema = k; salvaCfg(); desenhaTemas(); $('temas').querySelector(`[data-t=${k}]`).focus() } }, el('i', { 'data-tema': k }), n))) }
 
 /* ---------- entrada ---------- */
 const avisa = t => { $('avisoEntrada').textContent = t };
@@ -383,7 +385,7 @@ const recebe = f => { if (!f.length) return; if (/\.json$/i.test(f[0].name)) { r
 $('fMao').onsubmit = e => { e.preventDefault(); if (gostos.length >= 3) comeca(async () => fechaPerfil({ nome: 'Minhas escolhas', de: 'mao', total: gostos.length, ids: gostos.map(m => m.id), escolhas: gostos.map(m => m.id) }, gostos.map(m => ({ m, st: 'REPEATING', nota: 0 })))) };
 $('semPerfil').onclick = () => { vista('mesa'); girar() };
 $('comecar').onclick = () => { $('jeitos').scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth' }); if (innerWidth > 820) $('uAni').focus({ preventScroll: true }); else $('tJeitos').focus({ preventScroll: true }) };
-$('marca').onclick = () => { if (!perfil) vista('inicio') };
+$('marca').onclick = () => { if (tocaMarca()) return; if (!perfil && !danger) vista('inicio') };
 const CLIENTE = String(self.MAGNUM_CONFIG?.anilistClientId || '').replace(/\D/g, ''); $('entrar').hidden = !CLIENTE; $('entrar').onclick = () => { location.href = `https://anilist.co/api/v2/oauth/authorize?client_id=${CLIENTE}&response_type=token` };
 $('abrePerfil').onclick = () => tela('perfil');
 document.querySelectorAll('#navega [data-tela]').forEach(b => b.onclick = () => tela(b.dataset.tela)); $('giraNav').onclick = () => $('girar').click();
@@ -428,7 +430,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 
 /* ---------- início ---------- */
 (async () => {
-  ligaAjustes(); desenhaTemas(); aplicaPerfil(perfil); desenhaFiltro(); desenha(); leque(); const pede = new URLSearchParams(location.search).get('acao');
+  ligaAjustes(); ligaDanger(); desenhaTemas(); aplicaPerfil(perfil); desenhaFiltro(); desenha(); leque(); const pede = new URLSearchParams(location.search).get('acao');
   const h = new URLSearchParams(location.hash.slice(1)); if (h.get('access_token')) { poe('token', { t: h.get('access_token'), fim: Date.now() + (+h.get('expires_in') || 31536000) * 1000 }); history.replaceState(null, '', location.pathname); vista('inicio'); $('jeitos').scrollIntoView(); avisa('Lendo a sua lista.'); comeca(() => perfilAniList(null, true)); return }
   if (pede === 'arquivo' && 'caches' in self) { history.replaceState(null, '', location.pathname); const c = await caches.open('magnum-recebido'), f = []; for (const k of await c.keys()) { const x = await c.match(k); f.push(new File([await x.blob()], decodeURIComponent(x.headers.get('x-nome') || 'arquivo'))); await c.delete(k) } if (f.length) { recebe(f); return } }
   if (perfil) { diz(`Pronto, ${perfil.nome}. Clique em Girar.`); if (pede === 'girar') girar(); if (pede === 'lista') tela('lista'); if (['anilist', 'login'].includes(perfil.de) && Date.now() - perfil.quando > 432e5) perfilAniList(perfil.nome, perfil.de === 'login' && !!token()).then(p => { const l = mao; aplicaPerfil(p); mao = l }).catch(() => { }) } })();

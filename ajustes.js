@@ -20,7 +20,7 @@ const perigo = (t, faz) => bt(certeza === t ? 'Toque de novo para confirmar' : t
 
 function aplicaVisual() {
   const d = document.documentElement; d.dataset.anima = cfg.anima; d.dataset.cartas = cfg.cartas; d.dataset.fundo = cfg.fundo ? 'desenho' : 'liso';
-  if (TEMAS[cfg.verso]) d.style.setProperty('--verso', `url(arte/${cfg.verso}.webp)`); else d.style.removeProperty('--verso') }
+  if (TEMAS[cfg.verso] && !danger) d.style.setProperty('--verso', `url(arte/${cfg.verso}.webp)`); else d.style.removeProperty('--verso') }
 function redesenhaTitulos() { lugares.forEach(L => { L.chave = '' }); tiraAtual = ''; tiraDe = null; for (const m of mao) m.motivo = motivo(m); desenha() }
 
 function desenhaAjustes() {
