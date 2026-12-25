@@ -1,5 +1,5 @@
 // Ao publicar mudanças, troque o número da versão.
-const VERSAO = 'magnum-10';
+const VERSAO = 'magnum-11';
 const CASCO = ['./', 'index.html', 'estilo.css', 'tema.js', 'config.js', 'ajustes.js', 'obra.js', 'leva.js', 'danger.js', 'app.js', 'titulos.json', 'manifest.webmanifest', 'icones/icone.svg', 'icones/marca.svg', 'imagens/qr.svg', 'arte/halo.svg', ...['opus', 'sistema', 'vitoriano', 'lua', 'seita', 'necro', 'danger'].flatMap(t => [`arte/${t}.webp`, `arte/moldura-${t}.svg`, `arte/fundo-${t}.svg`]), 'icones/icone-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSAO).then(c => c.addAll(CASCO.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('magnum-') && k !== VERSAO && k !== 'magnum-letras' && k !== 'magnum-recebido').map(k => caches.delete(k)))).then(() => self.clients.claim())));
