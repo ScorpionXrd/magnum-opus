@@ -272,8 +272,10 @@ function desenhaTemas() { const at = TEMAS[cfg.tema] ? cfg.tema : 'opus'; docume
 const avisa = t => { $('avisoEntrada').textContent = t };
 async function comeca(faz) { const bs = $('inicio').querySelectorAll('button,input'); bs.forEach(b => b.disabled = true); try { aplicaPerfil(await faz()); avisa(''); desenhaFiltro(); girar(); return true } catch (e) { avisa(e.status === 404 ? 'Não achei esse usuário no AniList. Confira o nome.' : /private/i.test(e.message) ? 'Essa lista é privada. Deixe pública no AniList ou escolha outro jeito.' : e.message); return false } finally { bs.forEach(b => b.disabled = false); desenhaFiltro() } }
 $('fAni').onsubmit = e => { e.preventDefault(); const u = $('uAni').value.trim().replace(/^@|^https?:\/\/anilist\.co\/user\/|\/.*$/g, ''); if (!u) { avisa('Escreva o nome de usuário.'); return } avisa('Lendo a lista.'); comeca(() => perfilAniList(u)) };
-$('fMal').onsubmit = e => e.preventDefault(); $('arqMal').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (!f.length) return;
-  if (!$('dlgPerfil').open) { avisa('Lendo o arquivo.'); comeca(() => perfilMal(f, avisa)); return }
+$('arqMal').multiple = !toque; // no celular, um por vez: alguns apps não deixam escolher vários
+$('fMal').onsubmit = e => e.preventDefault(); $('arqMal').onchange = e => { const f = [...e.target.files]; e.target.value = ''; recebe(f) };
+const recebe = f => { if (!f.length) return;
+  if (!$('dlgPerfil').open) { const ja = document.body.dataset.vista === 'mesa', d = t => { avisa(t); if (ja) diz(t) }; d('Lendo o arquivo.'); comeca(() => perfilMal(f, d)).then(ok => { if (!ok && ja) diz($('avisoEntrada').textContent) }); return }
   const d = t => { $('pInfo').textContent = t }; d('Lendo o arquivo.'); perfilMal(f, d).then(p => { aplicaPerfil(p); infoPerfil() }).catch(e => d(e.message)) };
 $('fMao').onsubmit = e => { e.preventDefault(); if (gostos.length >= 3) comeca(async () => fechaPerfil({ nome: 'Minhas escolhas', de: 'mao', total: gostos.length, ids: gostos.map(m => m.id) }, gostos.map(m => ({ m, st: 'REPEATING', nota: 0 })))) };
 $('semPerfil').onclick = () => { vista('mesa'); girar() };
@@ -298,6 +300,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('tira').classList.contains('aberta')) { folha(false); return } if (document.body.dataset.vista !== 'mesa' || document.querySelector('dialog[open]') || /SELECT|INPUT|SUMMARY|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.altKey || e.metaKey) return; const m = mao[sel], col = getComputedStyle($('grade')).gridTemplateColumns.split(' ').length;
   const mv = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: col, ArrowUp: -col }[e.key]; if (mv && mao.length) { e.preventDefault(); sel = Math.max(0, Math.min(mao.length - 1, sel + mv)); desenha(); lugares[sel]?.btn.focus({ preventScroll: false }); return }
   const k = e.key.toLowerCase(); if (k === 'g' && !procurando) girar(); if (k === 'v') viraProntas(); if (!m?.aberta) return; if (k === 'q') marca(m, 'Q'); if (k === 'n') marca(m, 'X'); if (k === 'j') marca(m, 'K') });
+
+addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); recebe([...e.dataTransfer.files]) });
 
 /* ---------- instalar ---------- */
 let convite; const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, ua = navigator.userAgent, botoes = document.querySelectorAll('[data-instala]');
@@ -325,4 +329,5 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 (async () => {
   desenhaTemas(); aplicaPerfil(perfil); desenhaFiltro(); desenha(); leque(); const pede = new URLSearchParams(location.search).get('acao');
   const h = new URLSearchParams(location.hash.slice(1)); if (h.get('access_token')) { poe('token', { t: h.get('access_token'), fim: Date.now() + (+h.get('expires_in') || 31536000) * 1000 }); history.replaceState(null, '', location.pathname); vista('inicio'); $('jeitos').scrollIntoView(); avisa('Lendo a sua lista.'); comeca(() => perfilAniList(null, true)); return }
+  if (pede === 'arquivo' && 'caches' in self) { history.replaceState(null, '', location.pathname); const c = await caches.open('magnum-recebido'), f = []; for (const k of await c.keys()) { const x = await c.match(k); f.push(new File([await x.blob()], decodeURIComponent(x.headers.get('x-nome') || 'arquivo'))); await c.delete(k) } if (f.length) { recebe(f); return } }
   if (perfil) { diz(`Pronto, ${perfil.nome}. Clique em Girar.`); if (pede === 'girar') girar(); if (pede === 'lista') $('abreLista').click(); if (['anilist', 'login'].includes(perfil.de) && Date.now() - perfil.quando > 432e5) perfilAniList(perfil.nome, perfil.de === 'login' && !!token()).then(p => { const l = mao; aplicaPerfil(p); mao = l }).catch(() => { }) } })();
