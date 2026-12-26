@@ -52,7 +52,7 @@ function primeiros(caps, quantos) {
 async function baixaPrimeiros(id) {
   const q = +cfgLeva().baixar; if (!q) return 0; const pede = async () => (await gqSu('query($i:Int!){manga(id:$i){chapters{nodes{id name chapterNumber scanlator sourceOrder isRead isDownloaded}}}}', { i: id })).manga.chapters.nodes; let c = await pede();
   if (!c.length) { await gqSu('mutation($i:Int!){fetchMangaAndChapters(input:{id:$i,fetchManga:false,fetchChapters:true}){chapters{id}}}', { i: id }, 40000); c = await pede() }
-  const ids = primeiros(c, q); if (ids.length && (await gqSu('mutation($x:[Int!]!){enqueueChapterDownloads(input:{ids:$x}){downloadStatus{state}}}', { x: ids }, 45000)).enqueueChapterDownloads.downloadStatus.state === 'STOPPED') await gqSu('mutation{startDownloader(input:{}){downloadStatus{state}}}', {}, 45000); return ids.length }
+  const ids = primeiros(c, q); if (ids.length && (await gqSu('mutation($x:[Int!]!){enqueueChapterDownloads(input:{ids:$x}){downloadStatus{state}}}', { x: ids }, 45000)).enqueueChapterDownloads.downloadStatus.state === 'STOPPED') await gqSu('mutation{startDownloader(input:{}){downloadStatus{state}}}', {}, 45000).catch(() => { }); return ids.length }
 const textoBaixa = n => n ? ` ${n === 1 ? '1 capítulo foi' : n + ' capítulos foram'} para a fila de downloads.` : '';
 async function guardaNoSu(manga, id, a, cat) {
   const cs = []; for (const n of catsDe(a)) { const k = liso(n); if (!cat.has(k)) cat.set(k, (await gqSu('mutation($n:String!){createCategory(input:{name:$n}){category{id}}}', { n })).createCategory.category.id); cs.push(cat.get(k)) }
