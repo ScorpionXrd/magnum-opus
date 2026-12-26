@@ -59,6 +59,17 @@
       ]
     },
     {
+      "name": "Sortear da minha lista",
+      "short_name": "Sortear",
+      "url": "./?acao=sorteio",
+      "icons": [
+        {
+          "src": "icones/icone-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
       "name": "Minha lista",
       "url": "./?acao=lista",
       "icons": [

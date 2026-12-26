@@ -11,6 +11,8 @@ Descubra animes, mangás, manhwas, manhuas e novels virando cartas. O Magnum Opu
 ## O que faz
 - Aprende o seu gosto pela lista do AniList (só o nome de usuário), pelo arquivo exportado do MyAnimeList ou por três obras escolhidas à mão.
 - Não repete o que você já viu nem sugere a continuação de algo que você não começou.
+- Pergunta o que você achou do que já viu e usa a resposta nas próximas cartas.
+- Sorteia uma obra da sua própria lista quando você não sabe por onde começar.
 - Mostra trailer, nota, sinopse e onde assistir ou ler.
 - Filtra por clima, gênero, tema, época, temporada, público, tamanho, fama, nota e obras parecidas, e evita o que você não quer ver.
 - Instala no celular e no computador.
@@ -21,7 +23,8 @@ Grátis e sem cadastro. Perfil e marcações ficam só no seu aparelho.
 Site estático, sem etapa de build: HTML, CSS e JavaScript puros. Para rodar, sirva a pasta com qualquer servidor local, por exemplo `python -m http.server`.
 
 - `app.js`: perfil, busca, cartas e painel.
+- `gosto.js`: opiniões, peso das marcações, mistura de obras, tamanho da leitura e sorteio da lista.
 - `sw.js`: uso sem internet. Ao publicar mudanças, troque `VERSAO`.
 - `config.js`: ID do cliente do AniList. Preenchido, ele mostra "Entrar com AniList", que lê listas privadas e salva "Quero" na conta. Crie o cliente em https://anilist.co/settings/developer com o endereço do site em Redirect URL e use só o ID, nunca o segredo.
 
-Dados fornecidos pelo [AniList](https://anilist.co). O Magnum Opus não tem vínculo com o AniList nem com o MyAnimeList.
+Dados fornecidos pelo [AniList](https://anilist.co) e pelo [MangaBaka](https://mangabaka.org). O Magnum Opus não tem vínculo com o AniList nem com o MyAnimeList.

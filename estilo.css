@@ -532,3 +532,11 @@ html[data-cartas=pequena] .rapidos{gap:5px}html[data-cartas=pequena] .rapidos bu
 @keyframes fita{to{transform:translateX(0) rotate(var(--a))}}@keyframes fita2{from{transform:translateX(130%) rotate(var(--a))}to{transform:translateX(0) rotate(var(--a))}}@keyframes cai{from{transform:rotate(var(--a))}to{transform:translate(-30%,120vh) rotate(-38deg)}}@keyframes cai2{from{transform:rotate(var(--a))}to{transform:translate(30%,120vh) rotate(34deg)}}@keyframes escurece{to{background:rgba(8,4,3,.9)}}@keyframes clareia{from{background:rgba(8,4,3,.9)}to{background:rgba(8,4,3,0)}}
 @media(max-width:820px){.modo-danger .barra .sai-danger{order:3;font-size:15px}}
 .modo-danger .barra h1{font-family:var(--titulo);letter-spacing:.01em}
+
+/* opinião e sorteio da lista (versão 13) */
+.opiniao{grid-column:1/-1;display:grid;gap:8px}.opiniao p{margin:0;color:var(--js);font-size:15px}.opiniao .segmento{display:flex}.acoes .opiniao button{flex:1;border:0;padding:8px 6px;border-radius:7px}.acoes .opiniao button[aria-pressed=true]{background:var(--jb);color:var(--acoes)}
+.topo-lista{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}.topo-lista .ok{padding:9px 22px}.dica-lista{margin:0 0 14px;color:var(--js)}
+#dlgSorte{max-width:560px}.mesa-sorte{display:grid;justify-items:center;text-align:center;padding:24px 0 8px}#sorteLugar{width:min(210px,54vw);display:block}#sorteNome{margin:20px 0 4px;font:var(--tp) 24px/1.2 var(--titulo)}#sorteNome:empty{display:none}#sorteTxt{margin:12px 0 0;color:var(--js);max-width:44ch;min-height:1.5em}#sorteNome:not(:empty)+#sorteTxt{margin-top:0}
+#dlgSorte .pe{flex-wrap:wrap;gap:12px}#sorteOps select{max-width:230px}
+@media(max-width:820px){#dlgSorte .segmento{display:flex;width:100%}#dlgSorte .pe .botoes{flex:1}#dlgSorte .pe .botoes button{flex:1}}
+@media(max-width:820px){#dlgSorte .pe{flex-wrap:nowrap}#dlgSorte .pe .botoes{flex-wrap:nowrap}#dlgSorte .pe .botoes button{white-space:nowrap;padding:11px 10px;font-size:16px}}

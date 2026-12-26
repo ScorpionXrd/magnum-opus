@@ -89,10 +89,7 @@ function fechaPerfil(p, itens) { // itens: {m, st, nota}
   for (const k in s) { if (l.length > 12 && tot[k] < 1.2) continue; p.aff[k] = +(s[k] / (tot[k] + 2.5) * Math.min(1.5, .55 + Math.log2(1 + tot[k]) / Math.log2(2 + n) * 1.1)).toFixed(3) }
   p.amadas = l.filter(x => x.i && x.w > .3).sort((a, b) => b.w - a.w).slice(0, 160).map(x => ({ i: x.i, t: x.t, k: x.k, w: x.w, x: [...x.g, ...x.x.filter(t => t[1] >= 65).map(t => t[0])].slice(0, 12) }));
   p.quando = Date.now(); return p }
-function recalcula() {
-  aff = { ...(perfil?.aff || {}) }; for (const id in marcas) { const a = marcas[id]; if (a.f !== 'K') for (const k of a.x || []) aff[k] = (aff[k] || 0) + (a.f === 'Q' ? .06 : -.09) }
-  affBase = { ...aff }; for (const k in cfg.ajuste) aff[k] = cfg.ajuste[k] > 0 ? Math.max(aff[k] || 0, 0) + .45 : Math.min(aff[k] || 0, 0) - .5 }
-function aplicaPerfil(p) { perfil = p; poe('perfil', p); recalcula(); conhecidas = new Set(p?.ids || []); malConhecidas = new Set(p?.mal || []); amadas = p?.amadas || []; zeraReserva();
+function aplicaPerfil(p) { perfil = p; poe('perfil', p); recalcula(); conhecidas = new Set(p?.ids || []); malConhecidas = new Set(p?.mal || []); zeraReserva();
   $('nomePerfil').textContent = p ? p.nome : 'Escolher perfil'; vista(p ? 'mesa' : 'inicio') }
 async function perfilAniList(nome, meu = false) {
   const q = `query($u:String,$i:Int,$t:MediaType){MediaListCollection(userName:$u,userId:$i,type:$t){user{name} lists{entries{status score(format:POINT_100) media{${LEVE}}}}}}`;
@@ -182,7 +179,7 @@ function serve(m) {
   if (cfg.epocas.length && !cfg.epocas.some(e => EPOCA[e] && m.startDate?.year >= EPOCA[e][1] && m.startDate.year <= EPOCA[e][2])) return false;
   if ((cfg.temporadas.length || cfg.anoTemp) && (m.type !== 'ANIME' || cfg.temporadas.length && !cfg.temporadas.includes(m.season) || cfg.anoTemp && m.seasonYear !== +cfg.anoTemp)) return false;
   if (cfg.publico.length && !cfg.publico.some(tem)) return false;
-  if (cfg.tamanho) { const an = m.type === 'ANIME', n = an ? m.episodes : m.chapters, [a, b] = an ? [13, 26] : [50, 150]; if (!n || (cfg.tamanho === 'curta' ? n > a : cfg.tamanho === 'media' ? n <= a || n > b : n <= b)) return false }
+  if (cfg.tamanho) { const an = m.type === 'ANIME', n = an ? m.episodes : m.chapters || m.caps, [a, b] = an ? [13, 26] : [50, 150]; if (!n || (cfg.tamanho === 'curta' ? n > a : cfg.tamanho === 'media' ? n <= a || n > b : n <= b)) return false }
   if (cfg.fama && (cfg.fama === 'famosas' ? m.popularity < 60000 : m.popularity > 20000)) return false;
   const cl = CLIMA[cfg.clima]; if (cl && (!cl[1].some(k => m.genres.includes(k) || m.tags.some(t => t.name === k && t.rank >= 60)) || cl[2].some(tem))) return false;
   if (danger && !pesada(m)) return false;
@@ -193,7 +190,7 @@ function serve(m) {
 function nota(m) {
   let s = 0, p = 0; const a = refs.length ? affRefs() : aff;
   for (const t of m.tags) { if (t.rank < 35) continue; const w = t.rank / 100; s += (a[t.name] || 0) * w; p += w * .5 } for (const g of m.genres) { s += (a[g] || 0) * .8; p += .4 }
-  s = s / Math.sqrt(1 + p) * 1.7 * ({ certo: 1.35, ousado: .5 }[cfg.ousadia] || 1); if (m.rec) s += Math.min(.9, Math.log10(1 + m.rec) * .35); s += ((m.averageScore || 62) - 68) / 45; if (m.popularity > 250000) s -= .25; if (m.popularity < 1500 && cfg.fama !== 'escondidas') s -= .3; return s }
+  s = s / Math.sqrt(1 + p) * 1.7 * ({ certo: 1.35, ousado: .5 }[cfg.ousadia] || 1); if (m.rec) s += Math.min(.9, Math.log10(1 + m.rec) * .35); if (m.mist) s += .16 + .08 * m.mist.length; s += ((m.averageScore || 62) - 68) / 45; if (m.popularity > 250000) s -= .25; if (m.popularity < 1500 && cfg.fama !== 'escondidas') s -= .3; return s }
 let cacheRefs = '', affR = {};
 function affRefs() { const k = refs.map(r => r.id).join(); if (k !== cacheRefs) { cacheRefs = k; affR = {}; for (const r of refs) { for (const g of r.genres) affR[g] = (affR[g] || 0) + .5 / refs.length; for (const t of r.tags) if (t.rank >= 50) affR[t.name] = (affR[t.name] || 0) + t.rank / 100 / refs.length } } return affR }
 const temasDe = m => [...new Set([...m.tags.filter(t => t.rank >= 55 && !t.isMediaSpoiler && NOMES[t.name]).map(t => t.name), ...m.genres])];
@@ -203,21 +200,23 @@ function motivo(m) {
   const seg = m.antes?.find(n => conhecidas.has(n.id)); if (seg) return `Continuação de “${titulo(seg)}”.` + (txt ? ` ${txt}.` : '');
   const ori = relId(m, ['SOURCE', 'ADAPTATION', 'ALTERNATIVE']).find(n => conhecidas.has(n.id)); if (ori) return `Outra versão de “${titulo(ori)}”, que está na sua lista.` + (txt ? ` ${txt}.` : '');
   if (m.por) return `No AniList, quem gosta de “${m.por}” recomenda esta.` + (txt ? ` ${txt}.` : '');
-  const base = refs.length ? refs.map(r => ({ t: titulo(r), w: 1, x: temasDe(r) })) : amadas; let melhor = null, mv = 1.4; for (const b of base) { const c = b.x.filter(k => f.includes(k)).length * (1 + Math.min(b.w, 2) * .15); if (c > mv) { mv = c; melhor = b } }
+  if (m.mist?.length) { const l = [...m.mist].sort((x, y) => (citadas.get(x) || 0) - (citadas.get(y) || 0)).slice(0, 2); return (l.length > 1 ? `Junta o que há em “${l[0]}” e em “${l[1]}”.` : `No mesmo estilo de “${l[0]}”.`) + (txt ? ` ${txt}.` : '') }
+  const base = refs.length ? refs.map(r => ({ t: titulo(r), w: 1, x: temasDe(r) })) : amadas; let melhor = null, mv = 0; for (const b of base) { const c = b.x.filter(k => f.includes(k)).length * (1 + Math.min(b.w, 2) * .15), z = c / (1 + .25 * (citadas.get(b.t) || 0)); if (c > 1.4 && z > mv) { mv = z; melhor = b } }
   return txt ? txt + (melhor ? `, como “${melhor.t}”.` : '.') : m.averageScore >= 75 ? 'Uma das bem avaliadas no AniList.' : 'Uma surpresa fora do seu costume.' }
 /* cada tipo vira um recorte da busca do AniList */
-const RECORTE = { anime: { y: 'ANIME', f: ['TV', 'TV_SHORT', 'ONA', 'OVA'] }, filme: { y: 'ANIME', f: ['MOVIE'] }, manga: { y: 'MANGA', f: ['MANGA', 'ONE_SHOT'], c: 'JP' }, manhwa: { y: 'MANGA', f: ['MANGA', 'ONE_SHOT'], c: 'KR' }, manhua: { y: 'MANGA', f: ['MANGA', 'ONE_SHOT'], c: 'CN' }, novel: { y: 'MANGA', f: ['NOVEL'] } };
+const RECORTE = { anime: { y: 'ANIME', f: ['TV', 'TV_SHORT', 'ONA', 'OVA'] }, filme: { y: 'ANIME', f: ['MOVIE'] }, ver: { y: 'ANIME', f: ['TV', 'TV_SHORT', 'ONA', 'OVA', 'MOVIE'] }, manga: { y: 'MANGA', f: ['MANGA', 'ONE_SHOT'], c: 'JP' }, manhwa: { y: 'MANGA', f: ['MANGA', 'ONE_SHOT'], c: 'KR' }, manhua: { y: 'MANGA', f: ['MANGA', 'ONE_SHOT'], c: 'CN' }, novel: { y: 'MANGA', f: ['NOVEL'] } };
 const soAnime = () => cfg.temporadas.length || cfg.anoTemp;
 function tipoDaVez() { if (soAnime()) { const t = cfg.tipos.filter(x => x === 'anime' || x === 'filme'); return t.length ? sorteia(t) : 'anime' } if (cfg.tipos.length) return sorteia(cfg.tipos); if (cfg.mistura === 'anime' && Math.random() < .85) return sorteia(['anime', 'anime', 'filme']); if (cfg.mistura === 'leitura' && Math.random() < .9) return sorteia(['manga', 'manga', 'manhwa', 'manhwa', 'manhua']); const g = amadas.length ? amadas.map(a => a.k) : []; return g.length && Math.random() < .55 ? sorteia(g) : sorteia(['anime', 'anime', 'filme', 'manga', 'manga', 'manhwa', 'manhua']) }
 const guarda = l => { for (const m of l) if (m && serve(m)) reserva.set(m.id, { ...reserva.get(m.id), ...m }) };
 const folhas = new Map(), zeraReserva = () => { reserva.clear(); folhas.clear() };
 async function porTema(k = tipoDaVez()) {
-  const r = RECORTE[k], a = refs.length ? affRefs() : aff, v = { y: r.y, f: r.f, c: r.c, s: [sorteia(['SCORE_DESC', 'POPULARITY_DESC', 'POPULARITY_DESC', 'FAVOURITES_DESC', 'TRENDING_DESC'])] };
-  const poe1 = t => { if (GEN[t]) v.g = [...(v.g || []), t]; else v.t = [...(v.t || []), t] };
+  const r = RECORTE[k], a = refs.length ? affRefs() : aff, pedidos = [], v = { y: r.y, f: r.f, c: r.c, s: [sorteia(['SCORE_DESC', 'POPULARITY_DESC', 'POPULARITY_DESC', 'FAVOURITES_DESC', 'TRENDING_DESC'])] };
+  const poe1 = t => { pedidos.push(t); if (GEN[t]) v.g = [...(v.g || []), t]; else v.t = [...(v.t || []), t] };
   if (cfg.quer.length) (cfg.modo === 'todos' ? cfg.quer : [sorteia(cfg.quer)]).forEach(poe1);
   else if (CLIMA[cfg.clima]) poe1(sorteia(CLIMA[cfg.clima][1]));
   else if (danger) poe1(sorteiaPesado(a));
   else { const bons = Object.entries(a).filter(([t, w]) => w > .12 && NOMES[t] && !cfg.evita.includes(t)).sort((x, y) => y[1] - x[1]).slice(0, cfg.ousadia === 'certo' ? 12 : 26); if (bons.length && !(cfg.ousadia === 'ousado' && Math.random() < .55)) { let z = Math.random() * bons.reduce((s, b) => s + b[1] ** 1.5, 0); for (const b of bons) { z -= b[1] ** 1.5; if (z <= 0) { poe1(b[0]); break } } } else if (Math.random() < .7) poe1(sorteia(Object.keys(GEN).filter(g => g !== 'Ecchi' && !cfg.evita.includes(g)))) }
+  if (cfg.tamanho && r.y === 'MANGA' && await porTamanho(k, pedidos)) return true;
   if (+cfg.nota) v.n = +cfg.nota - 1; if (cfg.completas) v.st = 'FINISHED';
   if (cfg.publico.length) v.t = [...(v.t || []), sorteia(cfg.publico)];
   if (cfg.epocas.length) { const e = EPOCA[sorteia(cfg.epocas)]; if (e) { v.dg = e[1] * 10000; v.dl = (e[2] + 1) * 10000 } }
@@ -232,45 +231,55 @@ async function porTema(k = tipoDaVez()) {
   let p = 1 + Math.floor(Math.random() ** 1.5 * 6), d = await api(limpa, { ...usa, p }); if (!d.Page.media.length && p > 1) d = await api(limpa, { ...usa, p: 1 }); guarda(d.Page.media) }
 let usadas = new Set();
 async function porRecomendacao() {
-  let base = refs.length ? refs.map(r => ({ i: r.id, t: titulo(r) })) : amadas.filter(a => !usadas.has(a.i)); if (!refs.length) { if (base.length < 5) { usadas.clear(); base = amadas } base = embaralha(base).sort((a, b) => b.w * Math.random() - a.w * Math.random()).slice(0, 9); base.forEach(b => usadas.add(b.i)) } if (!base.length) return false;
-  const nome = new Map(base.map(b => [b.i, b.t])), d = await api('query($i:[Int]){Page(perPage:10){media(id_in:$i){id recommendations(sort:RATING_DESC,perPage:12){nodes{rating mediaRecommendation{id type format countryOfOrigin isAdult}}}}}}', { i: base.slice(0, 10).map(b => b.i) }), c = new Map();
-  for (const m of d.Page.media) for (const n of m.recommendations.nodes) { const r = n.mediaRecommendation; if (!r || r.isAdult || n.rating < 1 || conhecidas.has(r.id) || marcas[r.id] || !passaTipo(r) || DIA() - (vistos[r.id] ?? -999) < prazo()) continue; const x = c.get(r.id); if (!x || x.rec < n.rating) c.set(r.id, { rec: n.rating, por: nome.get(m.id) }) }
-  const ids = embaralha([...c.keys()]).slice(0, 45); if (!ids.length) return false;
-  const f = await api(`query($i:[Int]){Page(perPage:50){media(id_in:$i){${CAMPOS}}}}`, { i: ids }); guarda(f.Page.media.map(m => ({ ...m, ...c.get(m.id) }))); return true }
+  let base = refs.length ? refs.map(r => ({ i: r.id, t: titulo(r) })) : amadas.filter(a => !usadas.has(a.i)); if (!refs.length) { if (base.length < 5) { usadas.clear(); base = amadas } base = base.map(b => [b, b.w * Math.random() / (1 + .3 * (citadas.get(b.t) || 0))]).sort((a, b) => b[1] - a[1]).slice(0, 9).map(x => x[0]); base.forEach(b => usadas.add(b.i)) } if (!base.length) return false;
+  // tudo em uma chamada só: o AniList corta depois de umas dez seguidas
+  const nome = new Map(base.map(b => [b.i, b.t])), d = await api(`query($i:[Int]){Page(perPage:10){media(id_in:$i){id recommendations(sort:RATING_DESC,perPage:12){nodes{rating mediaRecommendation{${CAMPOS}}}}}}}`, { i: base.slice(0, 10).map(b => b.i) }), c = new Map();
+  for (const m of d.Page.media) for (const n of m.recommendations.nodes) { const x = n.mediaRecommendation; if (!x || n.rating < 1) continue; const y = c.get(x.id) || { ...x, rec: 0, pores: [] }; y.rec = Math.max(y.rec, n.rating); y.pores.push(nome.get(m.id)); c.set(x.id, y) }
+  const l = [...c.values()].filter(serve); guarda(l); return l.length > 0 }
+/* sem tipo escolhido, a mão sempre tem coisa para assistir e para ler */
+const doisLados = () => !cfg.tipos.length && cfg.mistura === 'gosto' && !refs.length && !danger && !soAnime() && !cfg.publico.length;
 /* tira da reserva uma mão variada */
 function escolhe(n, ja, folga = false) {
-  const l = [...reserva.values()].filter(serve).map(m => ({ m, v: nota(m) + Math.random() * ({ certo: .3, ousado: 1.8 }[cfg.ousadia] || .8) + (cfg.mistura !== 'gosto' && (m.type === 'ANIME') === (cfg.mistura === 'anime') ? 1 : 0) })).sort((a, b) => b.v - a.v), mista = !folga && cfg.tipos.length !== 1 && !soAnime(), out = [], usa = new Set(ja.map(m => m.id)), cont = {}, forte = {}; ja.forEach(m => { cont[tipoDe(m)] = (cont[tipoDe(m)] || 0) + 1 });
+  const l = [...reserva.values()].filter(serve).map(m => ({ m, v: nota(m) + Math.random() * ({ certo: .3, ousado: 1.8 }[cfg.ousadia] || .8) + (cfg.mistura !== 'gosto' && (m.type === 'ANIME') === (cfg.mistura === 'anime') ? 1 : 0) })).sort((a, b) => b.v - a.v), mista = !folga && cfg.tipos.length !== 1 && !soAnime(), out = [], usa = new Set(ja.map(m => m.id)), cont = {}, forte = {}, org = {}, tetoO = Math.max(2, Math.ceil((n + ja.length) / 6)); for (const m of ja) { if (m.por) org[m.por] = (org[m.por] || 0) + 1; }
+  const dois = !folga && doisLados(), tetoG = Math.ceil((n + ja.length) * .7), tetoM = Math.ceil((n + ja.length) * .35), gr = { ANIME: 0, MANGA: 0 }; let mix = 0; for (const m of ja) { gr[m.type]++; if (m.mist) mix++ } ja.forEach(m => { cont[tipoDe(m)] = (cont[tipoDe(m)] || 0) + 1 });
   const lig = new Set(ja.flatMap(m => m.relations.edges.map(e => e.node.id))), teto = Math.ceil((n + ja.length) / Math.max(2, Math.min(3, cfg.tipos.length || 3))) + 1;
   const minimo = refs.length || !perfil || nFiltros() || danger || cfg.ousadia === 'ousado' ? -9 : -.15;
-  for (const { m, v } of l) { if (out.length >= n) break; if (v < minimo) break; if (usa.has(m.id) || lig.has(m.id)) continue; const k = tipoDe(m), f = temasDe(m)[0]; if (mista && (cont[k] || 0) >= teto) continue; if (!folga && !nFiltros() && !danger && (forte[f] || 0) >= 3) continue; cont[k] = (cont[k] || 0) + 1; forte[f] = (forte[f] || 0) + 1; usa.add(m.id); m.relations.edges.forEach(e => lig.add(e.node.id)); out.push(m) }
+  for (const { m, v } of l) { if (out.length >= n) break; if (v < minimo) break; if (usa.has(m.id) || lig.has(m.id)) continue; const k = tipoDe(m), f = temasDe(m)[0]; if (mista && (cont[k] || 0) >= teto) continue; if (!folga && !nFiltros() && !danger && (forte[f] || 0) >= 3) continue;
+    if (dois && (gr[m.type] >= tetoG || m.mist && mix >= tetoM || k === 'filme' && (cont.filme || 0) >= tetoO)) continue;
+    if (m.pores) { const p = [...m.pores].sort((a, b) => (org[a] || 0) - (org[b] || 0) || (citadas.get(a) || 0) - (citadas.get(b) || 0))[0]; if (!refs.length && !folga && (org[p] || 0) >= tetoO) continue; m.por = p; org[p] = (org[p] || 0) + 1 }
+    gr[m.type]++; if (m.mist) mix++;
+    cont[k] = (cont[k] || 0) + 1; forte[f] = (forte[f] || 0) + 1; usa.add(m.id); m.relations.edges.forEach(e => lig.add(e.node.id)); out.push(m) }
   return out }
 async function girar() {
   soltaAvulsa(); if (movel()) tela('mesa'); else $('filtros').open = false;
   const eu = ++giro, vivo = () => eu === giro, leva = +cfg.qtd; for (const m of mao) if (!m.aberta && !m.fim && !refs.length) { delete m.img; delete m.pronta; reserva.set(m.id, m) }
   mao = []; sel = 0; QTD = leva; procurando = true; parado = false; embaralhaCena(vivo); desenha();
-  const poeNaMao = folga => { for (const m of escolhe(leva - mao.length, mao, folga)) { reserva.delete(m.id); m.motivo = motivo(m); mao.push(m) } desenha(); return mao.length >= leva };
+  const poeNaMao = (folga, max = leva) => { for (const m of escolhe(Math.max(0, max - mao.length), mao, folga)) { reserva.delete(m.id); m.motivo = motivo(m); cita(m.motivo); mao.push(m) } desenha(); return mao.length >= leva };
+  // se o AniList mandar esperar e a reserva der conta, fecha a mão com ela
+  const passo = async p => { let fim = false; const f = p.finally(() => { fim = true }); f.catch(() => { }); while (!fim && vivo()) { await Promise.race([f, espera(300)]); if (!fim && livre - Date.now() > 4000 && [...reserva.values()].filter(serve).length >= leva - mao.length) return true } await f; return false };
   const conta = () => diz(`${mao.length} de ${leva} cartas. Procurando mais.`);
   try {
     if ([...reserva.values()].filter(serve).length >= leva * 1.6) poeNaMao();
-    for (let i = 0, vazias = 0; i < 9 && vazias < 5 && mao.length < leva && vivo() && !parado; i++) { conta(); const antes = mao.length; if ((nFiltros() > 1 ? i % 3 === 0 : i % 2 === 0) && !(soAnime() && i) && (refs.length || amadas.length)) { if (!await porRecomendacao()) await porTema() } else await porTema(); if (!vivo()) return; if (i || !cfg.tipos.length && !(refs.length || amadas.length) || cfg.tipos.length) { if (poeNaMao()) break } vazias = mao.length > antes ? 0 : vazias + 1 }
+    for (let i = 0, vazias = 0; i < 9 && vazias < 5 && mao.length < leva && vivo() && !parado; i++) { conta(); const antes = mao.length; const tem = refs.length || amadas.length;
+      const pausou = await passo((async () => { if (!tem || soAnime() && i) await porTema(); else if (!i && !mao.length) { const [a, b] = await Promise.all([porRecomendacao(), porMistura()]); if (!a && !b) await porTema() } else if (doisLados() && mao.some(m => m.type === 'MANGA') && mao.filter(m => m.type === 'ANIME').length < leva * .3) await porTema('ver'); else if (doisLados() && mao.filter(m => m.type === 'MANGA').length < leva * .3) await porTema(sorteia(['manga', 'manhwa', 'manhua'])); else if (nFiltros() > 1 ? i % 2 : i % 3 === 1) await porTema(); else if (!(await (i % 3 === 2 ? porMistura() : porRecomendacao()))) await porTema() })());
+      if (!vivo()) return; if (pausou) break; if (poeNaMao(false, !i && tem ? Math.ceil(leva * .6) : leva)) break; vazias = mao.length > antes ? 0 : vazias + 1 }
     if (!vivo()) return; if (mao.length < leva && !parado) { poeNaMao(); poeNaMao(true) } procurando = false; QTD = mao.length || leva;
     diz(mao.length ? `${mao.length} cartas na mesa.` + (mao.length < leva && !parado ? ' Não achei mais com esses filtros agora.' : cfg.volta === 'nunca' ? ' As que você virar não voltam mais.' : ` As que você virar não voltam por ${prazo()} dias.`) : parado ? 'Busca parada.' : 'Nada novo passou nos filtros. Tire algum e gire de novo.');
   } catch (e) { if (!vivo()) return; procurando = false; QTD = mao.length || leva; diz(e.message) }
   desenha(); setTimeout(() => adianta(eu), 4000) }
 /* deixa a próxima mão meio pronta */
-async function adianta(eu) { try { for (let i = 0; i < 3 && eu === giro && !document.hidden && !procurando && [...reserva.values()].filter(serve).length < +cfg.qtd * 2.5; i++) i % 2 ? await porTema() : await porRecomendacao() || await porTema() } catch { } }
+async function adianta(eu) { try { for (let i = 0; i < 3 && eu === giro && !document.hidden && !procurando && [...reserva.values()].filter(serve).length < +cfg.qtd * 2.5; i++) if (!i && doisLados()) { const n = t => [...reserva.values()].filter(m => m.type === t).length; await porTema(n('ANIME') < 8 ? 'ver' : n('MANGA') < 8 ? sorteia(['manga', 'manhwa', 'manhua']) : undefined) } else await [porTema, porRecomendacao, porMistura][i % 3]() || i % 3 && await porTema() } catch { } }
 
 /* ---------- marcações ---------- */
 const guardaMarca = (m, f, extra = {}) => { marcas[m.id] = { f, t: titulo(m), k: tipoDe(m), c: m.coverImage.large, u: m.siteUrl, d: Date.now(), x: temasDe(m).slice(0, 8), ...extra }; poe('marcas', marcas) };
 const soltaMarca = id => { delete marcas[id]; poe('marcas', marcas) };
-const aprende = (m, v) => { for (const k of temasDe(m).slice(0, 8)) { aff[k] = (aff[k] || 0) + v; affBase[k] = (affBase[k] || 0) + v } };
 async function marca(m, f) {
-  if (!m?.aberta) return; const antes = m.fim; if (antes) { const id = marcas[m.id]?.e; aprende(m, antes === 'Q' ? -.06 : antes === 'X' ? .09 : 0); soltaMarca(m.id); m.fim = null; if (id && token()) api('mutation($i:Int){DeleteMediaListEntry(id:$i){deleted}}', { i: id }, true).catch(() => diz('Tirei daqui, mas o AniList não confirmou a remoção.')) }
+  if (!m?.aberta) return; const antes = m.fim; if (antes) { const id = marcas[m.id]?.e; soltaMarca(m.id); m.fim = null; if (id && token()) api('mutation($i:Int){DeleteMediaListEntry(id:$i){deleted}}', { i: id }, true).catch(() => diz('Tirei daqui, mas o AniList não confirmou a remoção.')) }
   if (antes !== f) {
-    m.fim = f; guardaMarca(m, f); aprende(m, f === 'Q' ? .06 : f === 'X' ? -.09 : 0);
+    m.fim = f; guardaMarca(m, f);
     if (f === 'Q' && token()) api('mutation($i:Int){SaveMediaListEntry(mediaId:$i,status:PLANNING){id}}', { i: m.id }, true).then(d => { if (marcas[m.id]?.f === 'Q') { marcas[m.id].e = d.SaveMediaListEntry.id; poe('marcas', marcas) } }).catch(() => diz(`“${titulo(m)}” ficou na lista deste aparelho, mas o AniList não salvou.`));
-    if (f !== 'Q' && m !== avulsa) { const p = mao.findIndex((x, i) => i > sel && x.aberta && !x.fim); if (p >= 0) sel = p } }
-  desenha() }
+    if (f === 'X' && m !== avulsa) { const p = mao.findIndex((x, i) => i > sel && x.aberta && !x.fim); if (p >= 0) sel = p } }
+  recalcula(); desenha() }
 
 /* ---------- cartas ---------- */
 const toque = matchMedia('(pointer:coarse)').matches, semMov = matchMedia('(prefers-reduced-motion:reduce)'), quieto = () => semMov.matches || cfg.anima === 'sem', ritmo = () => cfg.anima === 'rapida' ? .45 : 1;
@@ -287,10 +296,11 @@ function pinta(L, i) {
   const m = soVerso ? null : mao[i], est = !m?.pronta ? 'vazia' : m.aberta ? 'virada' : 'pronta';
   L.li.className = 'lugar ' + est + (procurando && est === 'vazia' ? ' busca' : '') + (i === sel ? ' sel' : '') + (m && (m.fim === 'X' || m.fim === 'K') ? ' fora' : ''); L.btn.disabled = est === 'vazia'; L.btn.setAttribute('aria-pressed', String(est === 'virada' && i === sel));
   if (est === 'virada') L.btn.removeAttribute('aria-label'); else L.btn.setAttribute('aria-label', est === 'pronta' ? `Virar a carta ${i + 1}` : `Carta ${i + 1}`);
-  const k = est + (m ? m.id + (m.fim || '') : procurando); if (k === L.chave) return; L.chave = k; const tinha = L.rap.contains(document.activeElement);
+  const k = est + (m ? m.id + (m.fim || '') + (marcas[m.id]?.o ?? '') : procurando), julga = m?.fim === 'K' && marcas[m.id]?.o == null; if (k === L.chave) return; L.chave = k; const tinha = L.rap.contains(document.activeElement);
   L.nome.textContent = est === 'virada' ? titulo(m) : est === 'pronta' ? toque ? 'Toque para virar' : 'Clique para virar' : procurando ? 'Buscando' : '';
-  L.capa.replaceChildren(...(m?.pronta ? [m.img, el('span', { class: 'tipo ' + tipoDe(m) }, TIPOS[tipoDe(m)]), m.fim ? el('span', { class: 'selo' }, SELO[m.fim]) : null].filter(Boolean) : []));
+  L.capa.replaceChildren(...(m?.pronta ? [m.img, el('span', { class: 'tipo ' + tipoDe(m) }, TIPOS[tipoDe(m)]), m.fim ? el('span', { class: 'selo' }, selo(m)) : null].filter(Boolean) : []));
   L.rap.replaceChildren(...(est !== 'virada' ? [] : m.fim ? [[m.fim, 'Desfazer']] : [['K', 'Já vi'], ['X', 'Não gostei']]).map(([f, n]) => el('button', { 'aria-label': n + ': ' + titulo(m), onclick() { sel = i; marca(m, f) } }, m.fim ? ic('volta') : null, n)));
+  if (est === 'virada' && julga) L.rap.replaceChildren(...OPINIOES.map(([o, n]) => el('button', { 'aria-label': `${n}: ${titulo(m)}`, onclick() { sel = i; opina(m.id, o) } }, n)));
   if (tinha) (L.rap.querySelector('button') || L.btn).focus({ preventScroll: true }) }
 function desenhaGrade() { const g = $('grade'), total = mao.length || procurando ? QTD : 0; while (lugares.length > total) lugares.pop().li.remove(); while (lugares.length < total) { const L = lugar(lugares.length); lugares.push(L); g.append(L.li) } lugares.forEach(pinta) }
 function desenha() {
@@ -321,7 +331,7 @@ function trailer(m) {
   const fora = yt ? 'https://www.youtube.com/watch?v=' + id : 'https://www.dailymotion.com/video/' + id, caixa = el('div', { class: 'video' });
   caixa.append(el('button', { 'aria-label': 'Tocar o trailer de ' + titulo(m), onclick() { caixa.replaceChildren(el('iframe', { src: yt ? `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1` : `https://www.dailymotion.com/embed/video/${id}?autoplay=1`, title: 'Trailer de ' + titulo(m), allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' })); caixa.firstChild.focus() } }, el('img', { src: yt ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : 'https://www.dailymotion.com/thumbnail/video/' + id, alt: '', onerror() { this.remove() } }), el('span', {}, ic('toca'), 'Tocar trailer')));
   return el('div', { class: 'trailer' }, caixa, el('p', {}, el('a', { href: fora, target: '_blank', rel: 'noopener' }, `Abrir no ${yt ? 'YouTube' : 'Dailymotion'}`))) }
-const acoes = m => { const b = (f, i, n, c) => el('button', { class: c, onclick: () => marca(m, f) }, ic(m.fim === f ? 'volta' : i), m.fim === f ? (f === 'Q' ? 'Tirar da minha lista' : 'Desfazer') : n); return el('div', { class: 'acoes' }, b('Q', 'guarda', m.type === 'ANIME' ? 'Quero assistir' : 'Quero ler', 'quero'), b('X', 'nao', 'Não gostei'), b('K', 'certo', 'Já vi')) };
+const acoes = m => { const b = (f, i, n, c) => el('button', { class: c, onclick: () => marca(m, f) }, ic(m.fim === f ? 'volta' : i), m.fim === f ? (f === 'Q' ? 'Tirar da minha lista' : 'Desfazer') : n); return el('div', { class: 'acoes' }, m.fim === 'K' ? el('div', { class: 'opiniao' }, el('p', {}, 'O que você achou?'), segmento(OPINIOES, marcas[m.id]?.o, o => opina(m.id, o, false), 'Opinião ')) : null, b('Q', 'guarda', m.type === 'ANIME' ? 'Quero assistir' : 'Quero ler', 'quero'), b('X', 'nao', 'Não gostei'), b('K', 'certo', 'Já vi')) };
 const folha = (v, hist = true) => { if (v && !movel()) return; const t = $('tira'); if (v === t.classList.contains('aberta')) return; t.style.transform = ''; t.classList.toggle('aberta', v); $('veu').classList.toggle('aberta', v); if (hist) camada(v ? 'folha' : telaAtual === 'mesa' ? null : telaAtual); if (v) { t.scrollTop = 0; t.focus({ preventScroll: true }) } else { t.querySelector('iframe')?.remove(); soltaAvulsa(); tiraAtual = ''; tiraDe = null; tira(); if ($('dlgLista').open) desenhaLista(); else lugares[sel]?.btn.focus({ preventScroll: true }) } };
 /* gestos na folha: arrasta para baixo fecha, para os lados troca de carta */
 { const t = $('tira'); let x0, y0, eixo; t.addEventListener('touchstart', e => { if (!t.classList.contains('aberta') || e.touches.length > 1 || e.target.closest('iframe')) { eixo = 'nao'; return } if (e.target.closest('.trilho')) { eixo = 'nao'; return } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; eixo = '' }, { passive: true });
@@ -331,9 +341,9 @@ const folha = (v, hist = true) => { if (v && !movel()) return; const t = $('tira
 /* ---------- telas do celular ---------- */
 let tiraAtual = '', tiraDe = null;
 function tira() {
-  const t = $('tira'), m = avulsa || (cena || !mao[sel]?.aberta ? null : mao[sel]), tem = !m && !cena && fechadas().length > 0, k = m ? m.id + (m.fim || '') : 'v' + procurando + tem + !!cena; if (k === tiraAtual) return; tiraAtual = k;
+  const t = $('tira'), m = avulsa || (cena || !mao[sel]?.aberta ? null : mao[sel]), tem = !m && !cena && fechadas().length > 0, k = m ? m.id + (m.fim || '') + (marcas[m.id]?.o ?? '') : 'v' + procurando + tem + !!cena; if (k === tiraAtual) return; tiraAtual = k;
   // ao marcar, troca só os botões, para não parar o trailer
-  if (m && tiraDe === m) { const a = t.querySelector('.acoes'), i = [...a.children].indexOf(document.activeElement); a.replaceWith(acoes(m)); if (i >= 0) t.querySelector('.acoes').children[i].focus(); pintaEstante(m); return }
+  if (m && tiraDe === m) { const a = t.querySelector('.acoes'), bs = [...a.querySelectorAll('button')], at = document.activeElement, i = bs.length - bs.indexOf(at), f = at?.dataset?.f; a.replaceWith(acoes(m)); if (bs.includes(at)) { const n = [...t.querySelectorAll('.acoes button')]; (n.find(x => f && x.dataset.f === f) || n[n.length - i])?.focus({ preventScroll: true }) } pintaEstante(m); return }
   tiraDe = m; clearTimeout(relogio); t.replaceChildren();
   if (!m) { t.append(el('div', { class: 'vazio' }, el('i'), el('h2', {}, tem ? 'Vire uma carta' : procurando ? 'Embaralhando' : 'Sua próxima obra'), el('p', {}, tem ? 'As cartas acesas já têm uma obra. Escolha qualquer uma para virar, enquanto as outras chegam.' : procurando ? 'Procurando no AniList o que combina com você.' : 'Gire para receber as cartas. Cada uma esconde uma obra que você ainda não viu.'))); return }
   $('ambiente').style.backgroundImage = `url("${m.coverImage.large.replace(/["\\\n]/g, '')}")`; montaFicha(m, t) }
@@ -430,7 +440,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 
 /* ---------- início ---------- */
 (async () => {
-  ligaAjustes(); ligaDanger(); desenhaTemas(); aplicaPerfil(perfil); desenhaFiltro(); desenha(); leque(); const pede = new URLSearchParams(location.search).get('acao');
+  ligaAjustes(); ligaDanger(); ligaSorte(); desenhaTemas(); aplicaPerfil(perfil); desenhaFiltro(); desenha(); leque(); const pede = new URLSearchParams(location.search).get('acao');
   const h = new URLSearchParams(location.hash.slice(1)); if (h.get('access_token')) { poe('token', { t: h.get('access_token'), fim: Date.now() + (+h.get('expires_in') || 31536000) * 1000 }); history.replaceState(null, '', location.pathname); vista('inicio'); $('jeitos').scrollIntoView(); avisa('Lendo a sua lista.'); comeca(() => perfilAniList(null, true)); return }
   if (pede === 'arquivo' && 'caches' in self) { history.replaceState(null, '', location.pathname); const c = await caches.open('magnum-recebido'), f = []; for (const k of await c.keys()) { const x = await c.match(k); f.push(new File([await x.blob()], decodeURIComponent(x.headers.get('x-nome') || 'arquivo'))); await c.delete(k) } if (f.length) { recebe(f); return } }
-  if (perfil) { diz(`Pronto, ${perfil.nome}. Clique em Girar.`); if (pede === 'girar') girar(); if (pede === 'lista') tela('lista'); if (['anilist', 'login'].includes(perfil.de) && Date.now() - perfil.quando > 432e5) perfilAniList(perfil.nome, perfil.de === 'login' && !!token()).then(p => { const l = mao; aplicaPerfil(p); mao = l }).catch(() => { }) } })();
+  if (perfil) { diz(`Pronto, ${perfil.nome}. Clique em Girar.`); if (pede === 'girar') girar(); if (pede === 'lista') tela('lista'); if (pede === 'sorteio') { tela('lista'); abreSorte() } if (['anilist', 'login'].includes(perfil.de) && Date.now() - perfil.quando > 432e5) perfilAniList(perfil.nome, perfil.de === 'login' && !!token()).then(p => { const l = mao; aplicaPerfil(p); mao = l }).catch(() => { }) } })();
