@@ -15,6 +15,7 @@ Descubra animes, mangás, manhwas, manhuas e novels virando cartas. O Magnum Opu
 - Sorteia uma obra da sua própria lista quando você não sabe por onde começar.
 - Mostra trailer, nota, sinopse e onde assistir ou ler.
 - Filtra por clima, gênero, tema, época, temporada, público, tamanho, fama, nota e obras parecidas, e evita o que você não quer ver.
+- Com o Suwayomi aberto no computador: aprende com o que você já leu, mostra na carta se a obra existe nas suas fontes e baixa os primeiros capítulos.
 - Instala no celular e no computador.
 
 Grátis e sem cadastro. Perfil e marcações ficam só no seu aparelho.
@@ -24,6 +25,7 @@ Site estático, sem etapa de build: HTML, CSS e JavaScript puros. Para rodar, si
 
 - `app.js`: perfil, busca, cartas e painel.
 - `gosto.js`: opiniões, peso das marcações, mistura de obras, tamanho da leitura e sorteio da lista.
+- `leva.js` e `suwa.js`: ligação com Suwayomi, Mihon, MyAnimeList e AniList.
 - `sw.js`: uso sem internet. Ao publicar mudanças, troque `VERSAO`.
 - `config.js`: ID do cliente do AniList. Preenchido, ele mostra "Entrar com AniList", que lê listas privadas e salva "Quero" na conta. Crie o cliente em https://anilist.co/settings/developer com o endereço do site em Redirect URL e use só o ID, nunca o segredo.
 

@@ -43,7 +43,7 @@ function tela(n, hist = true) {
   document.querySelectorAll('#navega [data-tela]').forEach(b => b.dataset.tela === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); if (hist) camada(n === 'mesa' ? null : n) }
 
 /* ---------- estado ---------- */
-const cfg = { tema: 'opus', auto: false, qtd: '12', nota: '0', completas: false, tipos: [], quer: [], evita: [], modo: 'qualquer', clima: '', epocas: [], temporadas: [], anoTemp: '', publico: [], tamanho: '', fama: '', ...PADRAO, ...le('cfg', {}) };
+const cfg = { tema: 'opus', auto: false, qtd: '12', nota: '0', completas: false, tipos: [], quer: [], evita: [], modo: 'qualquer', clima: '', epocas: [], temporadas: [], anoTemp: '', publico: [], tamanho: '', fama: '', fontes: true, ...PADRAO, ...le('cfg', {}) };
 const salvaCfg = () => poe('cfg', { ...cfg, ...filtrosNormais });
 let perfil = le('perfil', null), marcas = le('marcas', {}), vistos = le('vistos', {}), refs = [], gostos = [];
 let aff = {}, affBase = {}, conhecidas = new Set(), malConhecidas = new Set(), amadas = [];
@@ -131,8 +131,9 @@ function leBackup(b) {
     return tudo.filter(c => c[0] === 1).map(c => {
       const f = campos(c[1]), g = n => f.find(x => x[0] === n)?.[1], gs = n => f.filter(x => x[0] === n).map(x => x[1]); let lidos = 0;
       for (const h of gs(16)) if (campos(h).some(x => x[0] === 4 && x[1])) lidos++;
-      const fav = g(100) !== 0, larga = gs(17).some(o => /drop|abandon|larg|desist/i.test(cats.find(k => k.o === o)?.n || '')), tr = gs(18).map(h => { const y = campos(h), q = n => y.find(x => x[0] === n)?.[1] || 0; return { s: q(1), id: q(100) || q(3) } });
+      const fav = g(100) !== 0, larga = gs(17).some(o => LARGOU.test(cats.find(k => k.o === o)?.n || '')), tr = gs(18).map(h => { const y = campos(h), q = n => y.find(x => x[0] === n)?.[1] || 0; return { s: q(1), id: q(100) || q(3) } });
       return { t: txt(g(3)).trim(), lidos, tem: gs(16).length, fav, larga, gen: gs(7).map(txt), al: tr.find(x => x.s === 2)?.id, ml: tr.find(x => x.s === 1)?.id } }).filter(x => x.t && (x.fav || x.lidos)) } catch { return null } }
+const LARGOU = /drop|abandon|larg|desist/i;
 const ADULTA = /hentai|porn|adulto|doujin|ahegao|creampie|boquete|smut|erotic/i;
 const SINAIS = [[/necromant|necromanc/, 'Necromancy'], [/\btorre\b|masmorra|dungeon|tower|ranque|\brank\b/, 'Dungeon'], [/cultiv|\bdao\b|imortal|immortal/, 'Cultivation'], [/murim|marcia|martial/, 'Martial Arts'], [/regress|retorno|return/, 'Time Manipulation'], [/reencarn|reincarn/, 'Reincarnation'], [/isekai|outro mundo|another world/, 'Isekai'], [/demoni|demon/, 'Demons'], [/\bdrag/, 'Dragons'], [/restaurante|cozinh|\bchef|restaurant|comida|culinaria/, 'Food'], [/harem/, 'Female Harem'], [/jogador|\bplayer|\bgame|\bjogo|sistema|system/, 'Virtual World'], [/\bmag[oia]|arquimago|magic/, 'Magic'], [/espada|sword/, 'Swordplay'], [/apocalip|apocalyp/, 'Post-Apocalyptic'], [/vinganca|revenge/, 'Revenge'], [/terror|horror/, 'Horror'], [/escolar|escola|school/, 'School']];
 const PORNOME = Object.fromEntries(Object.entries(NOMES).flatMap(([k, v]) => [[liso(k), k], [liso(v), k]]));
@@ -142,32 +143,35 @@ const guardaObra = m => ({ id: m.id, idMal: m.idMal, type: m.type, format: m.for
 async function baka(t) {
   for (let i = 0; i < 3; i++) { let r; try { r = await fetch('https://api.mangabaka.org/v1/series/search?limit=3&q=' + encodeURIComponent(t)) } catch { await espera(9000); continue } if (r.status === 429) { await espera((Math.min(+r.headers.get('retry-after') || 9, 20)) * 1000 + 300); continue } if (!r.ok) return null; return (await r.json().catch(() => null))?.data || null }
   return null }
-async function perfilMihon(lidas, progresso) {
+/* de: 'h' veio do backup, 's' veio da biblioteca do Suwayomi; cada um guarda o seu peso */
+const juntaPeso = e => e.s == null ? e.h : e.h == null || e.s < 0 ? e.s : Math.abs(e.s) >= Math.abs(e.h) ? e.s : e.h;
+async function perfilMihon(lidas, progresso, de = 'h') {
   // a mesma obra em duas fontes vira uma só, com a maior leitura
-  const por = new Map(); for (const x of lidas) { if (x.gen.some(g => ADULTA.test(g)) || ADULTA.test(x.t)) continue; const k = liso(x.t) || x.t, y = por.get(k); if (!y) por.set(k, x); else { y.lidos = Math.max(y.lidos, x.lidos); y.larga ||= x.larga; y.al ||= x.al; y.ml ||= x.ml; if (x.gen.length > y.gen.length) y.gen = x.gen } }
-  const l = [...por.values()].sort((a, b) => b.lidos - a.lidos).slice(0, 400), curto = x => x.t.replace(/\s*[\(\[].*?[\)\]]/g, '').split(/ [–-] /)[0].trim() || x.t; if (!l.length) throw new ErroApi('Esse backup não tem nenhuma obra na biblioteca nem capítulo lido.', 1);
-  const tabela = await fetch('titulos.json').then(r => r.json()).catch(() => ({})), falta = () => l.filter(x => !x.al && !x.ml);
+  const por = new Map(); for (const x of lidas) { if (x.gen.some(g => ADULTA.test(g)) || ADULTA.test(x.t)) continue; const k = liso(x.t) || x.t, y = por.get(k); if (!y) por.set(k, x.sus ? { ...x, sus: [...x.sus] } : x); else { y.lidos = Math.max(y.lidos, x.lidos); y.larga ||= x.larga; y.al ||= x.al; y.ml ||= x.ml; y.nao &&= x.nao; if (x.sus) y.sus.push(...x.sus); if (x.gen.length > y.gen.length) y.gen = x.gen } }
+  const l = [...por.values()].sort((a, b) => b.lidos - a.lidos).slice(0, 400), curto = x => x.t.replace(/\s*[\(\[].*?[\)\]]/g, '').split(/ [–-] /)[0].trim() || x.t; if (!l.length) throw new ErroApi(de === 's' ? 'Não há o que ler nessa biblioteca.' : 'Esse backup não tem nenhuma obra na biblioteca nem capítulo lido.', 1);
+  const tabela = await fetch('titulos.json').then(r => r.json()).catch(() => ({})), falta = () => l.filter(x => !x.al && !x.ml && !x.nao);
   for (const x of l) x.al ||= tabela[liso(x.t)] || tabela[liso(curto(x))];
   // 1: AniList, dez títulos por chamada, só vale nome igual
-  let f = falta(); for (let i = 0; i < f.length; i += 10) { progresso(`Reconhecendo as obras do backup: ${l.length - falta().length} de ${l.length}.`); const b = f.slice(i, i + 10), d = await api(`query(${b.map((_, k) => `$s${k}:String`).join()}){${b.map((_, k) => `a${k}:Page(perPage:5){media(search:$s${k},type:MANGA){id format title{romaji english native} synonyms}}`).join(' ')}}`, Object.fromEntries(b.map((x, k) => ['s' + k, curto(x)])));
+  let f = falta(); for (let i = 0; i < f.length; i += 10) { progresso(`Reconhecendo as obras: ${l.length - falta().length} de ${l.length}.`); const b = f.slice(i, i + 10), d = await api(`query(${b.map((_, k) => `$s${k}:String`).join()}){${b.map((_, k) => `a${k}:Page(perPage:5){media(search:$s${k},type:MANGA){id format title{romaji english native} synonyms}}`).join(' ')}}`, Object.fromEntries(b.map((x, k) => ['s' + k, curto(x)])));
     b.forEach((x, k) => { const n = [liso(x.t), liso(curto(x))], c = d['a' + k].media.filter(m => [m.title.romaji, m.title.english, m.title.native, ...m.synonyms].some(t => t && n.includes(liso(t)))); x.al = (c.find(m => m.format !== 'NOVEL') || c[0])?.id }) }
   // 2: MangaBaka, que conhece mais nomes traduzidos; só para as mais lidas
-  f = falta().filter(x => x.lidos).slice(0, 40); let fora = 0; for (let i = 0; i < f.length && fora < 2; i++) { progresso(`Procurando títulos em português: ${i + 1} de ${f.length}.`); const x = f[i], n = [liso(x.t), liso(curto(x))], c = await baka(curto(x)); if (!c) { fora++; continue } x.al = c.find(s => s.source?.anilist?.id && [s.title, s.native_title, s.romanized_title, ...Object.values(s.secondary_titles || {}).flat().map(t => t.title)].some(t => t && n.includes(liso(t))))?.source.anilist.id }
+  f = falta().filter(x => x.lidos || de === 's').slice(0, 40); let fora = 0; for (let i = 0; i < f.length && fora < 2; i++) { progresso(`Procurando títulos em português: ${i + 1} de ${f.length}.`); const x = f[i], n = [liso(x.t), liso(curto(x))], c = await baka(curto(x)); if (!c) { fora++; continue } x.al = c.find(s => s.source?.anilist?.id && [s.title, s.native_title, s.romanized_title, ...Object.values(s.secondary_titles || {}).flat().map(t => t.title)].some(t => t && n.includes(liso(t))))?.source.anilist.id }
   // o que a pessoa já indicou à mão continua valendo
   const dito = new Map(le('mihon', []).filter(e => e.nome && e.m.id).map(e => [liso(e.nome), e.m.id])); for (const x of l) x.al = dito.get(liso(x.t)) || x.al;
   // 3: gêneros e temas do AniList para as reconhecidas
-  const fim = new Map((le('mihon', [])).map(e => [e.m.id || e.m.title.romaji, e])), media = new Map();
-  for (const [campo, chave, arg] of [['al', 'id', 'id_in'], ['ml', 'idMal', 'idMal_in']]) { const ids = [...new Set(l.filter(x => x[campo] && (campo === 'al' || !x.al)).map(x => x[campo]))]; for (let i = 0; i < ids.length; i += 50) { progresso(`Lendo o seu gosto: ${media.size} obras.`); for (const m of (await api(`query($i:[Int]){Page(perPage:50){media(${arg}:$i,type:MANGA){${LEVE}}}}`, { i: ids.slice(i, i + 50) })).Page.media) media.set(campo + m[chave], m) } }
+  const fim = new Map(le('mihon', []).map(e => { if (e.h == null && e.s == null) e.h = e.w; if (de === 's') delete e.s; return [e.m.id || e.m.title.romaji, e] })), media = new Map(), donos = new Map();
+  for (const x of l) if (x.al && fim.get(x.al)?.m.genres) media.set('al' + x.al, fim.get(x.al).m); // já conhecida: não precisa perguntar de novo
+  for (const [campo, chave, arg] of [['al', 'id', 'id_in'], ['ml', 'idMal', 'idMal_in']]) { const ids = [...new Set(l.filter(x => x[campo] && (campo === 'al' || !x.al) && !media.has(campo + x[campo])).map(x => x[campo]))]; for (let i = 0; i < ids.length; i += 50) { progresso(`Lendo o seu gosto: ${media.size} obras.`); for (const m of (await api(`query($i:[Int]){Page(perPage:50){media(${arg}:$i,type:MANGA){${LEVE}}}}`, { i: ids.slice(i, i + 50) })).Page.media) media.set(campo + m[chave], m) } }
   for (const x of l) { const achada = media.get(x.al ? 'al' + x.al : 'ml' + x.ml); let m;
-    if (achada) m = guardaObra(achada); else { // sem par: o gosto sai dos gêneros do backup e das palavras do título
+    if (achada) m = achada.coverImage ? achada : guardaObra(achada); else { // sem par: o gosto sai dos gêneros do backup e das palavras do título
       const ks = new Set(x.gen.map(g => PORNOME[liso(g)]).filter(Boolean)), s = liso(x.t + ' ' + x.gen.join(' ')); for (const [re, k] of SINAIS) if (re.test(s)) ks.add(k); m = { id: null, type: 'MANGA', format: 'MANGA', title: { romaji: x.t }, genres: [...ks].filter(k => GEN[k]), tags: [...ks].filter(k => TAG[k]).map(name => ({ name, rank: 70 })) } }
-    const k = m.id || x.t, w = pesoLeitura(x), y = fim.get(k); if (y?.fixo) y.m = m; else if (!y || Math.abs(w) >= Math.abs(y.w)) fim.set(k, { m, w }) }
-  poe('mihon', [...fim.values()]); poe('envios', { ...le('envios', {}), H: Date.now() }) }
+    const k = m.id || x.t, w = pesoLeitura(x), y = fim.get(k) || { m }; for (const s of x.sus || []) donos.set(s, m.id); y.m = m; if (y[de] == null || w < 0 || Math.abs(w) >= Math.abs(y[de])) y[de] = w; if (!y.fixo) y.w = juntaPeso(y); fim.set(k, y) }
+  poe('mihon', [...fim.values()].filter(e => e.h != null || e.s != null)); poe('envios', { ...le('envios', {}), [de.toUpperCase()]: Date.now() }); return donos }
 /* junta o backup ao perfil que já existia, relendo a lista de origem */
 async function refazBase(progresso) {
   const p = perfil; if (p && ['anilist', 'login'].includes(p.de)) return perfilAniList(p.nome, p.de === 'login' && !!token()); if (p?.de === 'mal' && le('mal', []).length) return perfilMal([], progresso);
   if (p?.de === 'mao') { const d = await api(`query($i:[Int]){Page(perPage:50){media(id_in:$i){${LEVE}}}}`, { i: (p.escolhas || p.ids).slice(0, 50) }); return fechaPerfil({ nome: p.nome, de: 'mao', total: d.Page.media.length, ids: d.Page.media.map(m => m.id), escolhas: d.Page.media.map(m => m.id) }, d.Page.media.map(m => ({ m, st: 'REPEATING', nota: 0 }))) }
-  return fechaPerfil({ nome: 'Biblioteca do Mihon', de: 'mihon', total: 0, ids: [] }, []) }
+  return fechaPerfil({ nome: le('mihon', []).some(e => e.s == null) ? 'Biblioteca do Mihon' : 'Biblioteca do Suwayomi', de: 'mihon', total: 0, ids: [] }, []) }
 
 /* ---------- busca de candidatas ---------- */
 const relId = (m, tipos) => m.relations.edges.filter(e => tipos.includes(e.relationType)).map(e => e.node);
@@ -286,7 +290,7 @@ const toque = matchMedia('(pointer:coarse)').matches, semMov = matchMedia('(pref
 let lugares = [], soVerso = false, cena = 0;
 const prepara = m => { if (m.img) return; m.img = el('img', { alt: '' }); const ok = () => { if (!m.pronta) { m.pronta = true; desenha(); if (cfg.auto) viraProntas() } }; m.img.onload = ok; m.img.onerror = () => { m.img.style.visibility = 'hidden'; ok() }; setTimeout(ok, 6000); m.img.src = m.coverImage.extraLarge || m.coverImage.large };
 const fechadas = () => mao.filter(m => m.pronta && !m.aberta);
-function abre(m, escolheEsta = true) { if (!m || m.aberta || !m.pronta) return; m.aberta = true; if (toque && escolheEsta && cfg.vibra) navigator.vibrate?.(9); vistos[m.id] = DIA(); const ks = Object.keys(vistos); if (ks.length > 3000) for (const k of ks) if (DIA() - vistos[k] >= prazo()) delete vistos[k]; poe('vistos', vistos); const i = mao.indexOf(m); if (escolheEsta || !mao[sel]?.aberta) sel = i; desenha() }
+function abre(m, escolheEsta = true) { if (!m || m.aberta || !m.pronta) return; m.aberta = true; if (toque && escolheEsta && cfg.vibra) navigator.vibrate?.(9); vistos[m.id] = DIA(); const ks = Object.keys(vistos); if (ks.length > 3000) for (const k of ks) if (DIA() - vistos[k] >= prazo()) delete vistos[k]; poe('vistos', vistos); olhaFonte(m); const i = mao.indexOf(m); if (escolheEsta || !mao[sel]?.aberta) sel = i; desenha() }
 let virando = false; async function viraProntas() { if (virando) return; virando = true; while (!soVerso && !cena && fechadas().length) { abre(fechadas()[0], false); await espera(quieto() ? 0 : 130 * ritmo()) } virando = false }
 function lugar(i) {
   const verso = el('span', { class: 'verso' }), capa = el('span', { class: 'capa' }), nome = el('span', { class: 'nome' }), rap = el('div', { class: 'rapidos' }),
@@ -296,9 +300,9 @@ function pinta(L, i) {
   const m = soVerso ? null : mao[i], est = !m?.pronta ? 'vazia' : m.aberta ? 'virada' : 'pronta';
   L.li.className = 'lugar ' + est + (procurando && est === 'vazia' ? ' busca' : '') + (i === sel ? ' sel' : '') + (m && (m.fim === 'X' || m.fim === 'K') ? ' fora' : ''); L.btn.disabled = est === 'vazia'; L.btn.setAttribute('aria-pressed', String(est === 'virada' && i === sel));
   if (est === 'virada') L.btn.removeAttribute('aria-label'); else L.btn.setAttribute('aria-label', est === 'pronta' ? `Virar a carta ${i + 1}` : `Carta ${i + 1}`);
-  const k = est + (m ? m.id + (m.fim || '') + (marcas[m.id]?.o ?? '') : procurando), julga = m?.fim === 'K' && marcas[m.id]?.o == null; if (k === L.chave) return; L.chave = k; const tinha = L.rap.contains(document.activeElement);
+  const et = est === 'virada' && !m.fim ? etiqueta(m) : '', k = est + (m ? m.id + (m.fim || '') + (marcas[m.id]?.o ?? '') + et : procurando), julga = m?.fim === 'K' && marcas[m.id]?.o == null; if (k === L.chave) return; L.chave = k; const tinha = L.rap.contains(document.activeElement);
   L.nome.textContent = est === 'virada' ? titulo(m) : est === 'pronta' ? toque ? 'Toque para virar' : 'Clique para virar' : procurando ? 'Buscando' : '';
-  L.capa.replaceChildren(...(m?.pronta ? [m.img, el('span', { class: 'tipo ' + tipoDe(m) }, TIPOS[tipoDe(m)]), m.fim ? el('span', { class: 'selo' }, selo(m)) : null].filter(Boolean) : []));
+  L.capa.replaceChildren(...(m?.pronta ? [m.img, el('span', { class: 'tipo ' + tipoDe(m) }, TIPOS[tipoDe(m)]), m.fim ? el('span', { class: 'selo' }, selo(m)) : et ? el('span', { class: 'tem-fonte' }, et) : null].filter(Boolean) : []));
   L.rap.replaceChildren(...(est !== 'virada' ? [] : m.fim ? [[m.fim, 'Desfazer']] : [['K', 'Já vi'], ['X', 'Não gostei']]).map(([f, n]) => el('button', { 'aria-label': n + ': ' + titulo(m), onclick() { sel = i; marca(m, f) } }, m.fim ? ic('volta') : null, n)));
   if (est === 'virada' && julga) L.rap.replaceChildren(...OPINIOES.map(([o, n]) => el('button', { 'aria-label': `${n}: ${titulo(m)}`, onclick() { sel = i; opina(m.id, o) } }, n)));
   if (tinha) (L.rap.querySelector('button') || L.btn).focus({ preventScroll: true }) }
@@ -393,6 +397,7 @@ const recebe = f => { if (!f.length) return; if (/\.json$/i.test(f[0].name)) { r
   if (!$('dlgPerfil').open) { const ja = document.body.dataset.vista === 'mesa', d = t => { avisa(t); if (ja) diz(t) }; d('Lendo o arquivo.'); comeca(() => perfilMal(f, d)).then(ok => { if (!ok && ja) diz($('avisoEntrada').textContent) }); return }
   painel = 'listas'; vendo = ''; trabalha('Lendo o arquivo.', async () => { const antes = perfil?.total || 0, p = await perfilMal(f, recado); aplicaPerfil(p); return `Pronto. O perfil agora tem ${obras(p.total)}` + (p.total > antes && antes ? `, ${p.total - antes} a mais.` : '.') }) };
 $('fMao').onsubmit = e => { e.preventDefault(); if (gostos.length >= 3) comeca(async () => fechaPerfil({ nome: 'Minhas escolhas', de: 'mao', total: gostos.length, ids: gostos.map(m => m.id), escolhas: gostos.map(m => m.id) }, gostos.map(m => ({ m, st: 'REPEATING', nota: 0 })))) };
+$('fSu').hidden = noCelular || toque && innerWidth <= 820; $('fSu').onsubmit = e => { e.preventDefault(); avisa('Falando com o Suwayomi. Se o navegador perguntar sobre a rede local, permita.'); comeca(() => perfilSu(avisa)) };
 $('semPerfil').onclick = () => { vista('mesa'); girar() };
 $('comecar').onclick = () => { $('jeitos').scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth' }); if (innerWidth > 820) $('uAni').focus({ preventScroll: true }); else $('tJeitos').focus({ preventScroll: true }) };
 $('marca').onclick = () => { if (tocaMarca()) return; if (!perfil && !danger) vista('inicio') };
@@ -443,4 +448,4 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
   ligaAjustes(); ligaDanger(); ligaSorte(); desenhaTemas(); aplicaPerfil(perfil); desenhaFiltro(); desenha(); leque(); const pede = new URLSearchParams(location.search).get('acao');
   const h = new URLSearchParams(location.hash.slice(1)); if (h.get('access_token')) { poe('token', { t: h.get('access_token'), fim: Date.now() + (+h.get('expires_in') || 31536000) * 1000 }); history.replaceState(null, '', location.pathname); vista('inicio'); $('jeitos').scrollIntoView(); avisa('Lendo a sua lista.'); comeca(() => perfilAniList(null, true)); return }
   if (pede === 'arquivo' && 'caches' in self) { history.replaceState(null, '', location.pathname); const c = await caches.open('magnum-recebido'), f = []; for (const k of await c.keys()) { const x = await c.match(k); f.push(new File([await x.blob()], decodeURIComponent(x.headers.get('x-nome') || 'arquivo'))); await c.delete(k) } if (f.length) { recebe(f); return } }
-  if (perfil) { diz(`Pronto, ${perfil.nome}. Clique em Girar.`); if (pede === 'girar') girar(); if (pede === 'lista') tela('lista'); if (pede === 'sorteio') { tela('lista'); abreSorte() } if (['anilist', 'login'].includes(perfil.de) && Date.now() - perfil.quando > 432e5) perfilAniList(perfil.nome, perfil.de === 'login' && !!token()).then(p => { const l = mao; aplicaPerfil(p); mao = l }).catch(() => { }) } })();
+  if (perfil) { setTimeout(atualizaSu, 9000); diz(`Pronto, ${perfil.nome}. Clique em Girar.`); if (pede === 'girar') girar(); if (pede === 'lista') tela('lista'); if (pede === 'sorteio') { tela('lista'); abreSorte() } if (['anilist', 'login'].includes(perfil.de) && Date.now() - perfil.quando > 432e5) perfilAniList(perfil.nome, perfil.de === 'login' && !!token()).then(p => { const l = mao; aplicaPerfil(p); mao = l }).catch(() => { }) } })();

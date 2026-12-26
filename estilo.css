@@ -540,3 +540,8 @@ html[data-cartas=pequena] .rapidos{gap:5px}html[data-cartas=pequena] .rapidos bu
 #dlgSorte .pe{flex-wrap:wrap;gap:12px}#sorteOps select{max-width:230px}
 @media(max-width:820px){#dlgSorte .segmento{display:flex;width:100%}#dlgSorte .pe .botoes{flex:1}#dlgSorte .pe .botoes button{flex:1}}
 @media(max-width:820px){#dlgSorte .pe{flex-wrap:nowrap}#dlgSorte .pe .botoes{flex-wrap:nowrap}#dlgSorte .pe .botoes button{white-space:nowrap;padding:11px 10px;font-size:16px}}
+/* ligação com o Suwayomi */
+.jeitos form[hidden]{display:none}
+.tem-fonte{position:absolute;left:0;right:0;bottom:0;z-index:1;background:linear-gradient(0deg,rgba(6,9,10,.92),rgba(6,9,10,.66));color:#fff;padding:7px 9px;font:600 13px/1.35 var(--corpo);text-align:center}
+[data-p=fonte] p{margin:0 0 10px}[data-p=fonte] select{max-width:100%}.botoes.baixa{align-items:center}
+@media(min-width:1101px){#fSu:not([hidden])+#fMao{grid-column:1/-1}}

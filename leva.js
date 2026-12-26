@@ -2,7 +2,7 @@
 /* levar a lista para outros aplicativos: Suwayomi (ligação direta no computador), Mihon (arquivo ou busca) e MyAnimeList ou AniList (arquivo XML). Só define coisas; usa o que o app.js cria. */
 const LEITURA = ['manga', 'manhwa', 'manhua'], noCelular = /android|iphone|ipad|ipod/i.test(navigator.userAgent);
 const V = { para: 'su', cat: '', novas: true, fora: new Set(), tipo: 'anime', vi: false, su: null, mortas: new Map(), ach: new Map(), ocupado: '', aviso: '', feito: '' };
-const cfgLeva = () => ({ porta: 4567, cats: 'minhas', ingles: true, boas: {}, ...le('leva', {}) }), salvaLeva = p => poe('leva', { ...cfgLeva(), ...p });
+const cfgLeva = () => ({ porta: 4567, cats: 'minhas', ingles: true, ligado: false, baixar: '25', boas: {}, ...le('leva', {}) }), salvaLeva = p => poe('leva', { ...cfgLeva(), ...p });
 const CASA = 'Magnum Opus';
 
 /* quem entra em cada caminho */
@@ -15,8 +15,9 @@ function baixaArquivo(nome, conteudo, tipo = 'application/octet-stream') { const
 const dataArq = () => new Date().toLocaleDateString('sv');
 /* nomes de cada obra: AniList e a tabela de títulos em português */
 const infos = new Map(); let ptDe = null;
+async function carregaPt() { if (ptDe) return; ptDe = new Map(); try { for (const [n, i] of Object.entries(await (await fetch('titulos.json')).json())) ptDe.set(i, [...(ptDe.get(i) || []), n]) } catch { } }
 async function buscaInfos(ids) {
-  const f = ids.map(Number).filter(i => !infos.has(i)); if (!ptDe) { ptDe = new Map(); try { for (const [n, i] of Object.entries(await (await fetch('titulos.json')).json())) ptDe.set(i, [...(ptDe.get(i) || []), n]) } catch { } }
+  const f = ids.map(Number).filter(i => !infos.has(i)); await carregaPt();
   for (let i = 0; i < f.length; i += 50) for (const m of (await api('query($i:[Int]){Page(perPage:50){media(id_in:$i){id idMal episodes chapters volumes format title{romaji english native} synonyms coverImage{large}}}}', { i: f.slice(i, i + 50) })).Page.media) infos.set(m.id, m) }
 
 /* ---------- Suwayomi ---------- */
@@ -29,7 +30,7 @@ async function ligaSu() {
   let d; try { d = await gqSu('{aboutServer{version} sources{nodes{id name lang contentWarning}} categories{nodes{id name}} mangas(condition:{inLibrary:true}){nodes{sourceId}}}', {}, 60000) } catch (e) { if (e.status) throw e; throw new ErroApi('Não consegui falar com o Suwayomi. Confira se ele está aberto neste computador, na versão 2.4 ou mais nova, e se você permitiu o acesso quando o navegador perguntou.', 1) }
   const uso = new Map(); for (const m of d.mangas.nodes) uso.set(m.sourceId, (uso.get(m.sourceId) || 0) + 1); const todas = d.sources.nodes.map(s => ({ ...s, uso: uso.get(s.id) || 0 })).sort((a, b) => b.uso - a.uso || a.name.localeCompare(b.name));
   const conta = {}; for (const s of todas) if (s.uso && s.lang !== 'all') conta[s.lang] = (conta[s.lang] || 0) + s.uso; const lingua = Object.entries(conta).sort((a, b) => b[1] - a[1])[0]?.[0] || 'pt-BR';
-  V.su = { versao: d.aboutServer.version, todas, por: new Map(todas.map(s => [s.id, s])), cats: d.categories.nodes, lingua }; V.mortas.clear() }
+  V.su = { versao: d.aboutServer.version, todas, por: new Map(todas.map(s => [s.id, s])), cats: d.categories.nodes, lingua }; V.mortas.clear(); if (!cfgLeva().ligado) salvaLeva({ ligado: true }) }
 /* ordem automática: as fontes que a biblioteca mais usa, depois as outras no idioma da pessoa, e em inglês só se ainda não achou */
 function rodadas() {
   const { todas, lingua } = V.su, { boas, ingles } = cfgLeva(), vale = s => s.id !== '0' && s.contentWarning !== 'NSFW' && !ADULTA.test(s.name) && (V.mortas.get(s.id) || 0) < 2, ponto = s => s.uso + 3 * (boas[s.id] || 0), ord = l => l.sort((a, b) => ponto(b) - ponto(a)), so = l => { const v = new Set(); return l.filter(s => !v.has(s.name) && v.add(s.name)) };
@@ -46,21 +47,21 @@ function digital(u) {
 const urlCapa = x => /^https?:/.test(x.thumbnailUrl || '') ? x.thumbnailUrl : enderecoSu() + (x.thumbnailUrl || '');
 async function mesmaCapa(a, b) { const [p, q] = await Promise.all([digital(a), digital(b)]); if (!p || !q) return 1; let n = 0; for (let i = 0; i < 256; i++) if (p[i] !== q[i]) n++; return n / 256 }
 const semArtigo = s => liso(s).replace(/^(o|a|os|as|the|um|uma) /, '');
-async function achaUma(id) {
-  const m = infos.get(+id), a = marcas[id], pt = ptDe?.get(+id) || [], nomes = new Set([a.t, m?.title.english, m?.title.romaji, m?.title.native, ...(m?.synonyms || []), ...pt].filter(Boolean)), vistas = new Map(), porCapa = new Map(), capa = m?.coverImage.large || a.c; let artes = [capa], ptBaka = [], falhas = 0, vistasFontes = 0;
+async function achaUma(id, { m = infos.get(+id), rapida = false } = {}) {
+  await carregaPt(); const a = marcas[id] || { t: titulo(m), c: m.coverImage.large }, pt = ptDe?.get(+id) || [], nomes = new Set([a.t, m?.title.english, m?.title.romaji, m?.title.native, ...(m?.synonyms || []), ...pt].filter(Boolean)), vistas = new Map(), porCapa = new Map(), capa = m?.coverImage.large || a.c; let artes = [capa], ptBaka = [], falhas = 0, vistasFontes = 0;
   // o MangaBaka conhece mais nomes, inclusive em português, e as capas dos volumes
   const s0 = await pegaBaka('source/anilist/' + id), b = (s0?.series || (s0 ? [s0] : []))[0]; if (b) { ptBaka = (b.titles || []).filter(t => /^pt/.test(t.language || '')).map(t => t.title); for (const t of [...(b.titles || []), ...Object.values(b.secondary_titles || {}).flat()]) if (t?.title) nomes.add(t.title); artes = [capa, ...new Set((await pegaBaka(`series/${b.id}/images?limit=50`) || []).filter(z => z.content_rating === 'safe' && ['volume', 'season'].includes(z.type)).map(z => urlOk(z.image?.x150?.x1)).filter(Boolean))].slice(0, 14) }
   const ns = new Set([...nomes].map(semArtigo)), termos = [...new Set([...pt, ...ptBaka, m?.title.english || a.t, m?.title.romaji].filter(Boolean))], ehNovel = t => /\bnovel\b/i.test(t);
-  const lotes = rodadas(), meta = Math.max(1, (+b?.total_chapters || m?.chapters || 0) * .5); let certas = []; // fonte com menos da metade da obra não encerra a procura
-  for (let k = 0; k < lotes.length && !V.para2; k++) {
+  const lotes = rapida ? [rodadas()[0].slice(0, 4)] : rodadas(), so = marcas[id] && !rapida && V.ocupado, meta = Math.max(1, (+b?.total_chapters || m?.chapters || 0) * .5); let certas = []; // fonte com menos da metade da obra não encerra a procura
+  for (let k = 0; k < lotes.length && !(so && V.para2); k++) {
     const novas = []; vistasFontes += lotes[k].length;
-    await Promise.all(lotes[k].map(async s => { for (const q of termos.slice(0, k ? 2 : 3)) { let l; try { l = (await gqSu('mutation($s:LongString!,$q:String){fetchSourceManga(input:{source:$s,type:SEARCH,page:1,query:$q}){mangas{id title url sourceId thumbnailUrl inLibrary}}}', { s: s.id, q }, k ? 9000 : 16000)).fetchSourceManga.mangas } catch { falhas++; V.mortas.set(s.id, (V.mortas.get(s.id) || 0) + 1); return }
+    await Promise.all(lotes[k].map(async s => { for (const q of termos.slice(0, k || rapida ? 2 : 3)) { let l; try { l = (await gqSu('mutation($s:LongString!,$q:String){fetchSourceManga(input:{source:$s,type:SEARCH,page:1,query:$q}){mangas{id title url sourceId thumbnailUrl inLibrary}}}', { s: s.id, q }, k ? 9000 : 16000)).fetchSourceManga.mangas } catch { falhas++; V.mortas.set(s.id, (V.mortas.get(s.id) || 0) + 1); return }
       l.slice(0, k ? 4 : 10).forEach((x, i) => { if (!vistas.has(x.id)) { const y = { ...x, pos: i, unica: l.length <= 2, usual: !k, exata: ns.has(semArtigo(x.title)), nota: Math.max(...[...nomes].map(n => parecido(n, x.title))) }; vistas.set(x.id, y); novas.push(y) } }); if (l.some(x => ns.has(semArtigo(x.title)))) return } }));
     if (!novas.some(x => x.exata)) await Promise.all(novas.filter(x => x.pos < 4 && x.thumbnailUrl && !ehNovel(x.title)).slice(0, 30).map(async x => { porCapa.set(x.id, Math.min(...await Promise.all(artes.map(z => mesmaCapa(z, urlCapa(x)))))) }));
     for (const x of novas) { x.capa = porCapa.get(x.id) < .34; x.certa = !ehNovel(x.title) && (x.exata || x.capa) }
-    const boas = novas.filter(x => x.certa).sort((p, q) => q.exata - p.exata || lotes[k].findIndex(s => s.id === p.sourceId) - lotes[k].findIndex(s => s.id === q.sourceId)).slice(0, 5);
+    const boas = novas.filter(x => x.certa).sort((p, q) => q.exata - p.exata || lotes[k].findIndex(s => s.id === p.sourceId) - lotes[k].findIndex(s => s.id === q.sourceId)).slice(0, rapida ? 2 : 5);
     await Promise.all(boas.map(async x => { try { x.caps = (await gqSu('mutation($i:Int!){fetchMangaAndChapters(input:{id:$i,fetchManga:false,fetchChapters:true}){chapters{chapterNumber}}}', { i: x.id }, 25000)).fetchMangaAndChapters.chapters.reduce((c, y) => c.add(Math.floor(y.chapterNumber)), new Set()).size } catch { } })); certas.push(...boas.filter(x => x.caps)); if (certas.some(x => x.caps >= meta) || certas.length && k >= 4) break }
-  certas.sort((p, q) => q.caps - p.caps); if (certas[0]) { const c = cfgLeva(); c.boas[certas[0].sourceId] = Math.min(20, (c.boas[certas[0].sourceId] || 0) + 1); salvaLeva({ boas: c.boas }) }
+  certas.sort((p, q) => q.caps - p.caps); if (certas[0] && !rapida) { const c = cfgLeva(); c.boas[certas[0].sourceId] = Math.min(20, (c.boas[certas[0].sourceId] || 0) + 1); salvaLeva({ boas: c.boas }) }
   const talvez = [...vistas.values()].filter(x => !certas.includes(x) && (x.exata || x.nota >= .5 || porCapa.get(x.id) < .4 || x.usual && x.pos < (x.unica ? 2 : 1))).sort((p, q) => q.nota - p.nota);
   return { ops: [...certas, ...talvez].slice(0, 8), esc: certas[0]?.id ?? null, falhas, total: vistasFontes } }
 const escolhaDe = id => { const r = V.ach.get(id); return r?.ops.find(o => o.id === r.esc) };
@@ -71,11 +72,10 @@ async function procuraTodas() {
   for (const [id, a] of l) { if (V.para2) break; avisaLeva(`Procurando ${++n} de ${l.length}: ${a.t}`); V.ach.set(id, await achaUma(id)); desenhaLeva() }
   const t = marcadas(), ok = t.filter(([id]) => escolhaDe(id)).length, talvez = t.filter(([id]) => !escolhaDe(id) && V.ach.get(id)?.ops.length).length; return `${ok} de ${t.length} encontradas.` + (talvez ? ` Em ${talvez} há opções parecidas para você escolher.` : '') }
 async function poeNoSu() {
-  const l = prontasSu(), cat = new Map((await gqSu('{categories{nodes{id name}}}')).categories.nodes.map(c => [liso(c.name), c.id])), feitas = [], erros = [];
+  const l = prontasSu(), cat = await catsDoSu(), feitas = [], erros = []; let baixa = 0, semFila = 0;
   for (const [id, a] of l) { avisaLeva(`Colocando no Suwayomi: ${feitas.length + erros.length + 1} de ${l.length}.`); const o = escolhaDe(id);
-    try { const cs = []; for (const n of catsDe(a)) { const k = liso(n); if (!cat.has(k)) cat.set(k, (await gqSu('mutation($n:String!){createCategory(input:{name:$n}){category{id}}}', { n })).createCategory.category.id); cs.push(cat.get(k)) }
-      await gqSu('mutation($i:Int!){updateManga(input:{id:$i,patch:{inLibrary:true}}){manga{id}}}', { i: o.id }); await gqSu('mutation($i:Int!,$c:[Int!]){updateMangaCategories(input:{id:$i,patch:{addToCategories:$c}}){manga{id}}}', { i: o.id, c: cs }); o.inLibrary = true; feitas.push(id) } catch { erros.push(a.t) } }
-  anota(feitas, 's'); return `${obras(feitas.length)} na biblioteca do Suwayomi.` + (erros.length ? ` Não deu certo com ${juntaE(erros)}.` : '') }
+    try { const n = await guardaNoSu(o, id, a, cat); if (n < 0) semFila++; else baixa += n; o.inLibrary = true; feitas.push(id) } catch { erros.push(a.t) } }
+  anota(feitas, 's'); return `${obras(feitas.length)} na biblioteca do Suwayomi.` + textoBaixa(baixa) + (semFila ? ` Em ${obras(semFila)} os downloads não entraram na fila.` : '') + (erros.length ? ` Não deu certo com ${juntaE(erros)}.` : '') }
 
 /* ---------- arquivo do Mihon (protobuf comprimido) ---------- */
 const pb = { var(n) { const o = []; n = BigInt(n); while (n > 127n) { o.push(Number(n & 127n) | 128); n >>= 7n } o.push(Number(n)); return o }, n(f, v) { return [...this.var(f * 8), ...this.var(v)] }, b(f, v) { const x = typeof v === 'string' ? new TextEncoder().encode(v) : v; return [...this.var(f * 8 + 2), ...this.var(x.length), ...x] } };
@@ -121,6 +121,7 @@ function desenhaLeva() {
     el('div', { class: 'barra-lista' }, estantes().length ? sel1('Categoria', V.cat, [['', 'Todas as categorias'], ...estantes().map(e => [e.i, e.n])], v => { V.cat = v }) : null, liga('Só as que ainda não levei', V.novas, v => { V.novas = v }), xml ? liga('Incluir o “Já vi” como completo', V.vi, v => { V.vi = v }) : null, l.length > 1 ? B(n ? 'Desmarcar todas' : 'Marcar todas', () => muda(() => { if (n) l.forEach(([id]) => V.fora.add(id)); else l.forEach(([id]) => V.fora.delete(id)) })) : null)];
   const S = V.su, meio = [];
   if (!xml && !noCelular) meio.push(S ? el('div', { class: 'caixa-leva' }, el('p', {}, el('strong', {}, `Ligado ao Suwayomi ${S.versao}. `), textoFontes()),
+      el('div', { class: 'barra-lista' }, el('label', { class: 'liga' }, 'Ao pôr no Suwayomi, baixar ', escolheBaixa(desenhaLeva, oc))),
       el('div', { class: 'barra-lista' }, sel1('Categoria no destino', cfgLeva().cats, [['minhas', 'Usar as minhas categorias'], ['uma', `Pôr tudo em “${CASA}”`]], v => salvaLeva({ cats: v })), S.lingua !== 'en' ? liga('Aceitar em inglês se não achar', cfgLeva().ingles, v => { salvaLeva({ ingles: v }) }) : null, oc ? null : B('Procurar nas fontes', () => fazLeva(procuraTodas), 'ok', { disabled: !n || !marcadas().some(([id]) => !V.ach.has(id)) }), oc ? el('button', { type: 'button', class: 'fino', onclick() { V.para2 = true } }, 'Parar') : null))
     : el('form', { class: 'caixa-leva', onsubmit(e) { e.preventDefault(); const p = +e.target.elements[0].value; if (p > 0 && p < 65536) salvaLeva({ porta: p }); fazLeva(async () => { avisaLeva('Falando com o Suwayomi. Se o navegador perguntar sobre a rede local, permita.'); await ligaSu(); return '' }) } }, el('p', {}, 'Com o Suwayomi aberto neste computador, o Magnum Opus procura as obras nas suas fontes e põe direto na biblioteca. Também gera o arquivo certo para o Mihon.'), el('div', { class: 'barra-lista' }, el('label', { class: 'liga' }, 'Porta ', el('input', { type: 'number', min: '1', max: '65535', value: cfgLeva().porta })), el('button', { class: 'ok', disabled: oc }, 'Ligar ao Suwayomi'))));
   if (!xml && noCelular) meio.push(el('div', { class: 'caixa-leva' }, el('p', {}, el('strong', {}, 'Uma de cada vez: '), 'toque em “Procurar no Mihon” e escolha o Mihon na lista de aplicativos. Ele busca o nome em todas as suas fontes.'), el('p', {}, el('strong', {}, 'Várias juntas: '), 'baixe o arquivo, restaure no Mihon e use Migrar para ele achar as fontes. No computador com Suwayomi, o arquivo já sai com as fontes certas.')));
@@ -129,7 +130,7 @@ function desenhaLeva() {
     const ja = [a.l?.s && 'já no Suwayomi', a.l?.m && 'já levada ao Mihon', xml && a.l?.x && 'já no arquivo'].filter(Boolean), sub = r ? o ? `${nomeFonte(V.su.por.get(o.sourceId) || { name: 'fonte' })}${o.caps ? `, ${o.caps} ${o.caps === 1 ? 'capítulo' : 'capítulos'}` : ''}${o.inLibrary ? ', já está na biblioteca' : ''}${liso(o.title) !== liso(a.t) ? `. Lá ela se chama “${o.title}”` : ''}` : r.ops.length ? 'Nenhuma com o mesmo nome ou a mesma capa. Escolha uma abaixo ou deixe de fora.' : `Não achei em ${r.total} fontes.` + (r.falhas ? ' Algumas não responderam.' : '') : [TIPOS[a.k], ...ja].join(', ');
     return el('div', { class: 'item' + (r && !o ? ' semfonte' : '') }, c, el('img', { src: a.c, alt: '', loading: 'lazy' }), el('div', {}, el('b', {}, a.t), el('small', {}, sub), noCelular && !xml ? el('button', { type: 'button', class: 'fino', disabled: oc, onclick: () => procuraNoMihon(id, a) }, 'Procurar no Mihon') : null),
       r?.ops.length && (!o || r.ops.length > 1) ? el('div', { class: 'trilho opcoes-fonte' }, ...r.ops.map(x => el('button', { type: 'button', class: 'cartaz', disabled: oc, 'aria-pressed': String(x.id === r.esc), onclick: () => muda(() => { r.esc = r.esc === x.id ? null : x.id }) }, el('img', { src: urlCapa(x), alt: '', loading: 'lazy' }), el('b', {}, x.title), el('small', {}, (V.su.por.get(x.sourceId)?.name || '') + (x.caps != null ? `, ${x.caps} cap.` : ''))))) : null) };
-  const np = xml || !S ? 0 : prontasSu().length, fim = xml ? [B(`Baixar arquivo (${n})`, () => fazLeva(arquivoXml), 'ok', { disabled: oc || !n })] : noCelular ? [B(`Baixar arquivo para o Mihon (${n})`, () => fazLeva(mihonPassagem), 'ok', { disabled: oc || !n })] : S ? [B(`Baixar para o Mihon (${np})`, () => fazLeva(mihonPronto), 'fino', { disabled: oc || !np }), B(`Pôr no Suwayomi (${np})`, () => fazLeva(poeNoSu), 'ok', { disabled: oc || !np })] : [B(`Arquivo do Mihon sem o Suwayomi (${n})`, () => fazLeva(mihonPassagem), 'fino', { disabled: oc || !n })];
+  const np = xml || !S ? 0 : prontasSu().length, fim = xml ? [B(`Baixar arquivo (${n})`, () => fazLeva(arquivoXml), 'ok', { disabled: oc || !n })] : noCelular ? [B(`Baixar arquivo para o Mihon (${n})`, () => fazLeva(mihonPassagem), 'ok', { disabled: oc || !n })] : S ? [B(`Baixar para o Mihon (${np})`, () => fazLeva(mihonPronto), 'fino', { disabled: oc || !np }), B(`Pôr no Suwayomi${+cfgLeva().baixar ? ' e baixar' : ''} (${np})`, () => fazLeva(poeNoSu), 'ok', { disabled: oc || !np })] : [B(`Arquivo do Mihon sem o Suwayomi (${n})`, () => fazLeva(mihonPassagem), 'fino', { disabled: oc || !n })];
   const vazio = V.novas ? 'Nada novo para levar. Desligue “Só as que ainda não levei” para ver todas.' : xml ? 'Nenhuma obra desse tipo em Quero.' : 'Nenhum mangá, manhwa ou manhua em Quero.';
   const c = $('levaCorpo'), y = c.scrollTop; c.replaceChildren(...[...topo, ...meio, el('div', { class: 'itens' }, ...(l.length ? l.map(item) : [el('p', { class: 'nada' }, vazio)]))].filter(Boolean)); c.scrollTop = y; $('levaFim').replaceChildren(...fim); $('levaFecha').onclick = () => $('dlgLeva').close();
   if (foco) [...$('dlgLeva').querySelectorAll('[data-f]')].find(b => b.dataset.f === foco)?.focus({ preventScroll: true }) }

@@ -14,11 +14,11 @@ const SEMPESO = /^(Full Color|Long Strip|Male Protagonist|Primarily .+ Cast|Ense
 const pesoMarca = a => a.f === 'Q' ? .06 : a.f === 'X' ? -.09 : a.f === 'K' ? [0, .07, .14][a.o] || 0 : 0;
 function recalcula() {
   aff = { ...(perfil?.aff || {}) }; for (const k in aff) if (SEMPESO.test(k)) delete aff[k];
-  const som = {}; for (const id in marcas) { const a = marcas[id], w = pesoMarca(a); if (w) for (const k of a.x || []) som[k] = (som[k] || 0) + w }
+  const largadas = new Set(le('mihon', []).filter(e => e.w < 0 && e.m.id).map(e => e.m.id)), som = {}; for (const id in marcas) { const a = marcas[id], w = a.f === 'Q' && largadas.has(+id) ? 0 : pesoMarca(a); if (w) for (const k of a.x || []) som[k] = (som[k] || 0) + w }
   for (const k in som) if (!SEMPESO.test(k)) aff[k] = (aff[k] || 0) + .6 * Math.tanh(som[k] / .6); // muitas marcações iguais param de empurrar
   affBase = { ...aff }; for (const k in cfg.ajuste) aff[k] = cfg.ajuste[k] > 0 ? Math.max(aff[k] || 0, 0) + .45 : Math.min(aff[k] || 0, 0) - .5;
   // o que a pessoa quer ver, amou ou gostou também vira ponto de partida das recomendações
-  const por = new Map((perfil?.amadas || []).map(a => [a.i, a])); for (const id in marcas) { const a = marcas[id], w = a.f === 'Q' ? .55 : a.f === 'K' ? [0, .8, 1.3][a.o] || 0 : 0; if (w) por.set(+id, { i: +id, t: a.t, k: a.k, w, x: a.x || [], q: a.f === 'Q' }); else if (a.f === 'X') por.delete(+id) }
+  const por = new Map((perfil?.amadas || []).map(a => [a.i, a])); for (const id in marcas) { const a = marcas[id], w = a.f === 'Q' ? .55 : a.f === 'K' ? [0, .8, 1.3][a.o] || 0 : 0; if (a.f === 'Q' && (largadas.has(+id) || por.get(+id)?.w > w)) continue; if (w) por.set(+id, { i: +id, t: a.t, k: a.k, w, x: a.x || [], q: a.f === 'Q' }); else if (a.f === 'X') por.delete(+id) }
   amadas = [...por.values()].sort((a, b) => b.w - a.w) }
 
 /* ---------- mistura: obras parecidas com várias das suas ao mesmo tempo (MangaBaka) ---------- */
