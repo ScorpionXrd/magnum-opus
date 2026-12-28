@@ -33,11 +33,11 @@ async function atualizaSu() { const q = le('envios', {}).S; if (!q || Date.now()
 
 /* ---------- a carta tem nas suas fontes? ---------- */
 const fontesDe = () => le('fontes', {});
-function fonteGuardada(id) { const f = fontesDe()[id]; return f && DIA() - f.d < (f.m ? 21 : 5) ? f : null }
+function fonteGuardada(id) { const f = fontesDe()[id]; return f && !(f.m && f.de == null) && DIA() - f.d < (f.m ? 21 : 5) ? f : null }
 function guardaFonte(id, f) { const o = fontesDe(); o[id] = { ...f, d: DIA() }; const ks = Object.keys(o); if (ks.length > 500) for (const k of ks.sort((a, b) => o[a].d - o[b].d).slice(0, 100)) delete o[k]; poe('fontes', o) }
 /* texto curto para a carta */
-function etiqueta(m) { if (noCelular || !leEsta(m)) return ''; const r = leituraDe(m.id); if (r) return 'Na sua biblioteca'; const f = V.su && fonteGuardada(m.id); return f?.m ? `Tem em ${V.su.por.get(f.s)?.name || 'uma fonte sua'}` : '' }
-const comFonte = r => { const o = r?.ops.find(x => x.id === r.esc); return o ? { m: o.id, s: o.sourceId, t: o.title, c: o.caps || 0, u: o.url } : { m: 0 } };
+function etiqueta(m) { if (noCelular || !leEsta(m)) return ''; const r = leituraDe(m.id); if (r) return 'Na sua biblioteca'; const f = V.su && fonteGuardada(m.id); return f?.m ? doMeio(f) ? `Só do ${f.de} em diante` : `Tem em ${V.su.por.get(f.s)?.name || 'uma fonte sua'}` : '' }
+const comFonte = r => { const o = r?.ops.find(x => x.id === r.esc); return o ? { m: o.id, s: o.sourceId, t: o.title, c: o.caps || 0, u: o.url, de: o.de || 0 } : { m: 0 } };
 function olhaFonte(m) { if (noCelular || !leEsta(m) || !cfgLeva().ligado || cfg.fontes === false || leituraDe(m.id) || fonteGuardada(m.id) || SW.vendo.has(m.id)) return; SW.vendo.add(m.id); SW.fila.push(m); andaFila() }
 async function andaFila() {
   if (SW.andando) return; SW.andando = true;
@@ -70,7 +70,7 @@ function pintaFonte(m, t = $('tira'), aviso = '') {
   else if (oc) corpo = [av || el('p', { role: 'status' }, 'Um momento.')];
   else if (SW.vendo.has(m.id)) corpo = [el('p', { role: 'status' }, 'Procurando nas suas fontes.')];
   else if (!V.su) corpo = [];
-  else if (f?.m) { const fo = V.su.por.get(f.s); corpo = [el('p', {}, `Tem em ${fo ? nomeFonte(fo) : 'uma das suas fontes'}${f.c ? `, com ${f.c === 1 ? '1 capítulo' : f.c + ' capítulos'}` : ''}.${liso(f.t) !== liso(titulo(m)) ? ` Lá ela se chama “${f.t}”.` : ''}`), av, el('div', { class: 'botoes baixa' }, escolheBaixa(), B('Pôr no Suwayomi', () => poeUma(m), 'ok'), abre(f.m))] }
+  else if (f?.m) { const fo = V.su.por.get(f.s); corpo = [el('p', {}, `Tem em ${fo ? nomeFonte(fo) : 'uma das suas fontes'}${f.c ? `, com ${f.c === 1 ? '1 capítulo' : f.c + ' capítulos'}` : ''}.${liso(f.t) !== liso(titulo(m)) ? ` Lá ela se chama “${f.t}”.` : ''}`), doMeio(f) ? el('p', { class: 'falta' }, `Essa fonte só lista do capítulo ${f.de} em diante.` + (f.tudo ? ' Não achei outra com o começo.' : '')) : null, av, el('div', { class: 'botoes baixa' }, doMeio(f) && !f.tudo ? B('Procurar outra fonte', () => procuraUma(m), 'ok') : null, escolheBaixa(), B('Pôr no Suwayomi', () => poeUma(m), doMeio(f) ? 'fino' : 'ok'), abre(f.m))] }
   else corpo = [av || (f ? el('p', {}, f.tudo ? 'Não achei em nenhuma das suas fontes.' : 'Não achei nas fontes que você mais usa.') : null), f?.tudo ? null : el('div', { class: 'botoes' }, B('Procurar em todas as fontes', () => procuraUma(m)))];
   corpo = corpo.filter(Boolean); s.replaceChildren(...(corpo.length ? [tit, ...corpo] : [])) }
 async function procuraUma(m) { SW.pondo = m.id; pintaFonte(m, undefined, 'Procurando em todas as suas fontes. Pode levar um minuto.'); let e = ''; try { const r = await achaUma(m.id, { m }); guardaFonte(m.id, { ...comFonte(r), tudo: 1 }) } catch (x) { e = x.message } SW.pondo = ''; if (mao.includes(m)) desenhaGrade(); if (obraNaTela()?.id === m.id) pintaFonte(m, undefined, e) }
