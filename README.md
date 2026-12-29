@@ -16,15 +16,17 @@ Descubra animes, mangás, manhwas, manhuas e novels virando cartas. O Magnum Opu
 - Mostra trailer, nota, sinopse e onde assistir ou ler.
 - Filtra por clima, gênero, tema, época, temporada, público, tamanho, fama, nota e obras parecidas, e evita o que você não quer ver.
 - Com o Suwayomi aberto no computador: aprende com o que você já leu, mostra na carta se a obra existe nas suas fontes e baixa os primeiros capítulos.
+- Liga celular e computador com um QR Code, sem conta: marcações, listas e cartas já mostradas ficam iguais nos dois.
 - Instala no celular e no computador.
 
-Grátis e sem cadastro. Perfil e marcações ficam só no seu aparelho.
+Grátis e sem cadastro. Perfil e marcações ficam só no seu aparelho. Se você ligar dois aparelhos, os dados passam cifrados por servidores públicos, e só quem tem o código consegue ler.
 
 ## Para quem for mexer no código
 Site estático, sem etapa de build: HTML, CSS e JavaScript puros. Para rodar, sirva a pasta com qualquer servidor local, por exemplo `python -m http.server`.
 
 - `app.js`: perfil, busca, cartas e painel.
 - `gosto.js`: opiniões, peso das marcações, mistura de obras, tamanho da leitura e sorteio da lista.
+- `elo.js`: ligação entre aparelhos. `elo-base.js` é gerado: assinatura (noble-curves) e QR Code (qrcode-generator), licença MIT.
 - `leva.js` e `suwa.js`: ligação com Suwayomi, Mihon, MyAnimeList e AniList.
 - `sw.js`: uso sem internet. Ao publicar mudanças, troque `VERSAO`.
 - `config.js`: ID do cliente do AniList. Preenchido, ele mostra "Entrar com AniList", que lê listas privadas e salva "Quero" na conta. Crie o cliente em https://anilist.co/settings/developer com o endereço do site em Redirect URL e use só o ID, nunca o segredo.

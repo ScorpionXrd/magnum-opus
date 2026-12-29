@@ -1,6 +1,6 @@
 'use strict';
 /* tela "Perfil e ajustes". Carrega antes do app.js e só define funções; quem liga tudo é ligaAjustes(), no fim do app.js. */
-const PAINEIS = { listas: 'Suas listas', gosto: 'Seu gosto', sorteio: 'Sorteio', aparencia: 'Aparência', dados: 'Dados' };
+const PAINEIS = { listas: 'Suas listas', aparelhos: 'Aparelhos', gosto: 'Seu gosto', sorteio: 'Sorteio', aparencia: 'Aparência', dados: 'Dados' };
 const PADRAO = { ousadia: 'meio', volta: '60', mistura: 'gosto', continua: false, anima: 'cheia', cartas: 'media', lingua: 'ingles', fundo: true, verso: '', vibra: true, ajuste: {} };
 let painel = 'listas', vendo = '', ocupado = false, certeza = '', sujo = false, indicando = null, procura = '';
 const infoPerfil = () => { vendo = ''; certeza = ''; recado(''); desenhaAjustes() };
@@ -27,7 +27,7 @@ function desenhaAjustes() {
   if (!$('dlgPerfil').open && !ocupado) { /* será desenhado ao abrir */ }
   const foco = document.activeElement?.dataset?.f, corpo = $('ajCorpo');
   $('ajAbas').replaceChildren(...Object.entries(PAINEIS).map(([k, n]) => el('button', { type: 'button', 'data-f': 'aba' + k, 'aria-pressed': String(k === painel), onclick() { fechaVista(); painel = k; vendo = ''; certeza = ''; if (!ocupado) recado(''); desenhaAjustes(); corpo.scrollTop = 0 } }, n)));
-  corpo.replaceChildren(...(vendo ? vista1() : { listas: pListas, gosto: pGosto, sorteio: pSorteio, aparencia: pAparencia, dados: pDados }[painel]()).filter(Boolean));
+  corpo.replaceChildren(...(vendo ? vista1() : { listas: pListas, aparelhos: pAparelhos, gosto: pGosto, sorteio: pSorteio, aparencia: pAparencia, dados: pDados }[painel]()).filter(Boolean));
   if (foco) [...$('dlgPerfil').querySelectorAll('[data-f]')].find(b => b.dataset.f === foco)?.focus({ preventScroll: true }) }
 
 /* ---------- suas listas ---------- */
@@ -122,11 +122,12 @@ async function restauraCopia(f) {
   if (Array.isArray(d.estantes)) { const l = estantes(); poe('estantes', [...l, ...d.estantes.filter(e => e?.i && e.n && !l.some(y => y.i === e.i))]) } if (obj(d.marcas)) poe('marcas', { ...marcas, ...d.marcas }); if (obj(d.vistos)) poe('vistos', { ...vistos, ...d.vistos }); location.reload(); return 'Restaurando.' }
 function pDados() {
   const nm = Object.keys(marcas).length, nv = Object.keys(vistos).filter(k => DIA() - vistos[k] < prazo()).length;
-  return [linha('Levar para outro aparelho', 'A cópia junta listas, marcações, categorias e ajustes em um arquivo. Ao restaurar, as marcações e categorias se somam e o resto é trocado.', el('div', { class: 'botoes' }, bt('Salvar cópia', salvaCopia), bt('Restaurar cópia', () => $('arqCopia').click()))),
+  return [linha('Cópia em arquivo', 'A cópia junta listas, marcações, categorias e ajustes em um arquivo. Ao restaurar, as marcações e categorias se somam e o resto é trocado.', el('div', { class: 'botoes' }, bt('Salvar cópia', salvaCopia), bt('Restaurar cópia', () => $('arqCopia').click()))),
+    linha('Celular e computador juntos', 'Para os dois ficarem sempre iguais, use a ligação em vez da cópia.', bt('Ligar aparelhos', () => { painel = 'aparelhos'; recado(''); desenhaAjustes() })),
     linha('Cartas já mostradas', nv ? `${nv} descansando até poder voltar.` : 'Nenhuma descansando.', nv ? perigo('Deixar voltar', () => { vistos = {}; poe('vistos', vistos); zeraReserva(); recado('Pronto. As que você marcou continuam de fora.'); desenhaAjustes() }) : null),
     linha('Marcações', nm ? `${obras(nm)} em Quero, Já vi e Não gostei.` : 'Nenhuma ainda.', nm ? perigo('Apagar marcações', () => { marcas = {}; poe('marcas', marcas); mao.forEach(m => { m.fim = null }); recalcula(); zeraReserva(); desenha(); recado('Marcações apagadas.'); desenhaAjustes() }) : null),
     linha('Ajustes', 'Volta sorteio, gosto e aparência ao começo. As listas ficam.', perigo('Voltar ao padrão', () => { Object.assign(cfg, structuredClone(PADRAO), { tema: 'opus', auto: false, qtd: '12' }); salvaCfg(); desenhaTemas(); aplicaVisual(); recalcula(); zeraReserva(); desenhaFiltro(); redesenhaTitulos(); recado('Ajustes no padrão.'); desenhaAjustes() })),
-    linha('Começar do zero', 'Apaga tudo o que o Magnum Opus guardou neste aparelho.', perigo('Apagar tudo', () => { for (const k of [...CHAVES, 'token']) poe(k, null); location.reload() })),
+    linha('Começar do zero', 'Apaga tudo o que o Magnum Opus guardou neste aparelho.', perigo('Apagar tudo', () => { paraElo(); EL.quieto = true; for (const k of [...CHAVES, 'token', 'suwa', 'fontes', 'elo', 'elosom']) poe(k, null); location.reload() })),
     instalado ? null : linha('Aplicativo', 'Abre em janela própria, com ícone.', bt('Instalar app', () => botoes[0].click()))] }
 
 function ligaAjustes() {

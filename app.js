@@ -7,7 +7,7 @@ const sorteia = a => a[Math.floor(Math.random() * a.length)];
 const embaralha = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a };
 const DIA = () => Math.floor(Date.now() / 864e5), prazo = () => cfg.volta === 'nunca' ? 99999 : +cfg.volta || 60;
 const le = (k, d) => { try { return JSON.parse(localStorage['mo_' + k]) ?? d } catch { return d } };
-const poe = (k, v) => { try { if (v == null) localStorage.removeItem('mo_' + k); else localStorage['mo_' + k] = JSON.stringify(v) } catch { diz('O navegador não deixou salvar. Suas marcações valem só até fechar esta página.') } };
+const poe = (k, v) => { try { if (v == null) localStorage.removeItem('mo_' + k); else localStorage['mo_' + k] = JSON.stringify(v) } catch { diz('O navegador não deixou salvar. Suas marcações valem só até fechar esta página.') } mudouDado(k) };
 const diz = t => { $('status').textContent = t };
 const juntaE = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' e ' + a.at(-1) : a[0] || '';
 const urlOk = u => { try { return new URL(u).protocol === 'https:' ? u : null } catch { return null } };
@@ -445,7 +445,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 
 /* ---------- início ---------- */
 (async () => {
-  ligaAjustes(); ligaDanger(); ligaSorte(); desenhaTemas(); aplicaPerfil(perfil); desenhaFiltro(); desenha(); leque(); const pede = new URLSearchParams(location.search).get('acao');
+  ligaAjustes(); ligaDanger(); ligaSorte(); setTimeout(ligaElo); desenhaTemas(); aplicaPerfil(perfil); desenhaFiltro(); desenha(); leque(); const pede = new URLSearchParams(location.search).get('acao');
   const h = new URLSearchParams(location.hash.slice(1)); if (h.get('access_token')) { poe('token', { t: h.get('access_token'), fim: Date.now() + (+h.get('expires_in') || 31536000) * 1000 }); history.replaceState(null, '', location.pathname); vista('inicio'); $('jeitos').scrollIntoView(); avisa('Lendo a sua lista.'); comeca(() => perfilAniList(null, true)); return }
   if (pede === 'arquivo' && 'caches' in self) { history.replaceState(null, '', location.pathname); const c = await caches.open('magnum-recebido'), f = []; for (const k of await c.keys()) { const x = await c.match(k); f.push(new File([await x.blob()], decodeURIComponent(x.headers.get('x-nome') || 'arquivo'))); await c.delete(k) } if (f.length) { recebe(f); return } }
   if (perfil) { setTimeout(atualizaSu, 9000); diz(`Pronto, ${perfil.nome}. Clique em Girar.`); if (pede === 'girar') girar(); if (pede === 'lista') tela('lista'); if (pede === 'sorteio') { tela('lista'); abreSorte() } if (['anilist', 'login'].includes(perfil.de) && Date.now() - perfil.quando > 432e5) perfilAniList(perfil.nome, perfil.de === 'login' && !!token()).then(p => { const l = mao; aplicaPerfil(p); mao = l }).catch(() => { }) } })();

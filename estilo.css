@@ -546,3 +546,7 @@ html[data-cartas=pequena] .rapidos{gap:5px}html[data-cartas=pequena] .rapidos bu
 [data-p=fonte] p{margin:0 0 10px}[data-p=fonte] select{max-width:100%}.botoes.baixa{align-items:center}
 @media(min-width:1101px){#fSu:not([hidden])+#fMao{grid-column:1/-1}}
 [data-p=fonte] .falta{padding:8px 12px;border-left:3px solid var(--jb);background:color-mix(in srgb,var(--jb) 14%,transparent)}
+/* ligação entre aparelhos */
+.qr-elo{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:center;margin:6px 0 18px}.qr-arte{background:#fff;border-radius:8px;overflow:hidden}.qr-arte svg{display:block;width:100%;height:auto}
+.qr-elo code{display:block;margin:10px 0;font:600 16px/1.5 ui-monospace,Consolas,monospace;word-break:break-word;user-select:all;-webkit-user-select:all}.miudo{font-size:14px}
+@media(max-width:820px){.qr-elo{grid-template-columns:1fr}.qr-arte{max-width:260px}}
