@@ -12,7 +12,7 @@ const obras = n => n === 1 ? '1 obra' : `${n} obras`;
 const bt = (t, faz, c = 'fino', p = {}) => el('button', { type: 'button', class: c, disabled: ocupado, 'data-f': t, onclick: faz, ...p }, t);
 const segmento = (ops, atual, muda, nome) => el('div', { class: 'segmento', role: 'group', 'aria-label': nome }, ...ops.map(([k, n]) => el('button', { type: 'button', 'data-f': nome + k, 'aria-pressed': String(k === atual), onclick: () => muda(k) }, n)));
 const linha = (nome, dica, controle) => el('div', { class: 'ajuste' }, el('div', {}, el('strong', {}, nome), dica ? el('p', {}, dica) : null), controle);
-function troca(k, v) { cfg[k] = v; salvaCfg(); if (['ousadia', 'mistura', 'continua', 'volta'].includes(k)) zeraReserva(); aplicaVisual(); if (k === 'lingua') redesenhaTitulos(); if (k === 'qtd' || k === 'auto') desenhaFiltro(); if (k === 'auto' && v) viraProntas(); desenhaAjustes() }
+function troca(k, v) { cfg[k] = v; salvaCfg(); if (['ousadia', 'mistura', 'continua', 'volta'].includes(k)) zeraReserva(); aplicaVisual(); if (k === 'lingua') { NM.listas = 0; recalcula(); redesenhaTitulos(); nomesDasListas() } if (k === 'qtd' || k === 'auto') desenhaFiltro(); if (k === 'auto' && v) viraProntas(); desenhaAjustes() }
 const opcao = (nome, dica, k, ops) => linha(nome, dica, segmento(ops, cfg[k], v => troca(k, v), nome));
 const chave = (nome, dica, k) => el('label', { class: 'ajuste' }, el('div', {}, el('strong', {}, nome), dica ? el('p', {}, dica) : null), (() => { const i = el('input', { type: 'checkbox', 'data-f': nome, onchange: e => troca(k, e.target.checked) }); i.checked = !!cfg[k]; return i })());
 /* o que apaga algo pede um segundo toque */
@@ -65,7 +65,7 @@ async function abreVista(t) {
   vendo = t; procura = ''; indicando = null; recado(''); desenhaAjustes(); $('ajCorpo').scrollTop = 0; $('dlgPerfil').scrollTop = 0; if (ehLeitura(t)) return;
   // listas enviadas antes da versão 8 não guardaram os nomes: busca uma vez e guarda
   const faltam = le('mal', []).filter(e => e[0] === t && e[4] == null).map(e => e[1]); if (!faltam.length || ocupado) return;
-  try { for (let i = 0; i < faltam.length && vendo === t; i += 50) { recado(`Buscando os nomes: ${i} de ${faltam.length}.`); const ids = faltam.slice(i, i + 50), d = await api('query($i:[Int],$t:MediaType){Page(perPage:50){media(idMal_in:$i,type:$t){idMal title{romaji english native}}}}', { i: ids, t: t === 'A' ? 'ANIME' : 'MANGA' }), nomes = new Map(d.Page.media.map(m => [m.idMal, titulo(m)])), tudo = le('mal', []); for (const e of tudo) if (e[0] === t && ids.includes(e[1])) e[4] = nomes.get(e[1]) || ''; poe('mal', tudo); if (vendo === t) pintaVista() } if (vendo === t) recado('') } catch (e) { if (vendo === t) recado(e.message) } }
+  try { for (let i = 0; i < faltam.length && vendo === t; i += 50) { recado(`Buscando os nomes: ${i} de ${faltam.length}.`); const ids = faltam.slice(i, i + 50), d = await api('query($i:[Int],$t:MediaType){Page(perPage:50){media(idMal_in:$i,type:$t){idMal synonyms title{romaji english native}}}}', { i: ids, t: t === 'A' ? 'ANIME' : 'MANGA' }), nomes = new Map(d.Page.media.map(m => [m.idMal, titulo(m)])), tudo = le('mal', []); for (const e of tudo) if (e[0] === t && ids.includes(e[1])) e[4] = nomes.get(e[1]) || ''; poe('mal', tudo); if (vendo === t) pintaVista() } if (vendo === t) recado('') } catch (e) { if (vendo === t) recado(e.message) } }
 const NOMEVISTA = { A: 'MyAnimeList, animes', M: 'MyAnimeList, mangás', H: 'Mihon', S: 'Suwayomi' };
 function vista1() {
   const busca = el('input', { type: 'search', placeholder: 'Procurar nesta lista', 'aria-label': 'Procurar nesta lista', 'data-f': 'busca', oninput(e) { procura = e.target.value; pintaVista() } }); busca.value = procura;
@@ -109,7 +109,7 @@ function pAparencia() {
   return [el('h3', {}, 'Cores, letras e molduras'), gal('Cores', t, cfg.tema, k => { cfg.tema = k; salvaCfg(); desenhaTemas(); aplicaVisual(); desenhaAjustes() }, 'cores'),
     el('h3', {}, 'Verso das cartas'), gal('Verso', [['', 'Igual às cores', cfg.tema], ...t], cfg.verso, k => troca('verso', k), 'versos'),
     opcao('Tamanho das cartas', '', 'cartas', [['pequena', 'Pequenas'], ['media', 'Médias'], ['grande', 'Grandes']]),
-    opcao('Nome das obras', 'Quando não existe em um, usa o outro.', 'lingua', [['ingles', 'Inglês'], ['romaji', 'Romanizado'], ['nativo', 'Original']]),
+    opcao('Nome das obras', 'Sem o nome escolhido, usa inglês; sem inglês, o original.', 'lingua', [['ingles', 'Inglês'], ['portugues', 'Português'], ['romaji', 'Romanizado'], ['nativo', 'Original']]),
     opcao('Animações', semMov.matches ? 'Seu aparelho pede menos movimento, então elas já estão desligadas.' : '', 'anima', [['cheia', 'Completas'], ['rapida', 'Rápidas'], ['sem', 'Sem']]),
     chave('Desenho no fundo', '', 'fundo'), toque ? chave('Vibrar ao virar', '', 'vibra') : null] }
 
@@ -127,7 +127,7 @@ function pDados() {
     linha('Cartas já mostradas', nv ? `${nv} descansando até poder voltar.` : 'Nenhuma descansando.', nv ? perigo('Deixar voltar', () => { vistos = {}; poe('vistos', vistos); zeraReserva(); recado('Pronto. As que você marcou continuam de fora.'); desenhaAjustes() }) : null),
     linha('Marcações', nm ? `${obras(nm)} em Quero, Já vi e Não gostei.` : 'Nenhuma ainda.', nm ? perigo('Apagar marcações', () => { marcas = {}; poe('marcas', marcas); mao.forEach(m => { m.fim = null }); recalcula(); zeraReserva(); desenha(); recado('Marcações apagadas.'); desenhaAjustes() }) : null),
     linha('Ajustes', 'Volta sorteio, gosto e aparência ao começo. As listas ficam.', perigo('Voltar ao padrão', () => { Object.assign(cfg, structuredClone(PADRAO), { tema: 'opus', auto: false, qtd: '12' }); salvaCfg(); desenhaTemas(); aplicaVisual(); recalcula(); zeraReserva(); desenhaFiltro(); redesenhaTitulos(); recado('Ajustes no padrão.'); desenhaAjustes() })),
-    linha('Começar do zero', 'Apaga tudo o que o Magnum Opus guardou neste aparelho.', perigo('Apagar tudo', () => { paraElo(); EL.quieto = true; for (const k of [...CHAVES, 'token', 'suwa', 'fontes', 'elo', 'elosom']) poe(k, null); location.reload() })),
+    linha('Começar do zero', 'Apaga tudo o que o Magnum Opus guardou neste aparelho.', perigo('Apagar tudo', () => { paraElo(); EL.quieto = true; for (const k of [...CHAVES, 'token', 'suwa', 'fontes', 'nomes', 'elo', 'elosom']) poe(k, null); location.reload() })),
     instalado ? null : linha('Aplicativo', 'Abre em janela própria, com ícone.', bt('Instalar app', () => botoes[0].click()))] }
 
 function ligaAjustes() {

@@ -26,6 +26,7 @@ Site estático, sem etapa de build: HTML, CSS e JavaScript puros. Para rodar, si
 
 - `app.js`: perfil, busca, cartas e painel.
 - `gosto.js`: opiniões, peso das marcações, mistura de obras, tamanho da leitura e sorteio da lista.
+- `nomes.js`: escolhe um nome em inglês ou português quando o AniList só tem o original.
 - `elo.js`: ligação entre aparelhos. `elo-base.js` é gerado: assinatura (noble-curves) e QR Code (qrcode-generator), licença MIT.
 - `leva.js` e `suwa.js`: ligação com Suwayomi, Mihon, MyAnimeList e AniList.
 - `sw.js`: uso sem internet. Ao publicar mudanças, troque `VERSAO`.

@@ -19,7 +19,7 @@ function recalcula() {
   affBase = { ...aff }; for (const k in cfg.ajuste) aff[k] = cfg.ajuste[k] > 0 ? Math.max(aff[k] || 0, 0) + .45 : Math.min(aff[k] || 0, 0) - .5;
   // o que a pessoa quer ver, amou ou gostou também vira ponto de partida das recomendações
   const por = new Map((perfil?.amadas || []).map(a => [a.i, a])); for (const id in marcas) { const a = marcas[id], w = a.f === 'Q' ? .55 : a.f === 'K' ? [0, .8, 1.3][a.o] || 0 : 0; if (a.f === 'Q' && (largadas.has(+id) || por.get(+id)?.w > w)) continue; if (w) por.set(+id, { i: +id, t: a.t, k: a.k, w, x: a.x || [], q: a.f === 'Q' }); else if (a.f === 'X') por.delete(+id) }
-  amadas = [...por.values()].sort((a, b) => b.w - a.w) }
+  amadas = [...por.values()].map(a => ({ ...a, t: nomeDe(a.i, a.t) })).sort((a, b) => b.w - a.w) }
 
 /* ---------- mistura: obras parecidas com várias das suas ao mesmo tempo (MangaBaka) ---------- */
 const citadas = new Map(), cita = t => { for (const [, n] of t.matchAll(/“(.*?)”/g)) citadas.set(n, (citadas.get(n) || 0) + 1) };
@@ -33,7 +33,7 @@ function filtroBaka(tipos, temas = []) {
   if (cfg.epocas.length) { const e = EPOCA[sorteia(cfg.epocas)]; if (e) { p.set('published_start_date_lower', e[1] || 1900); p.set('published_start_date_upper', `${Math.min(e[2], 2100)}-12-31`) } }
   for (const t of temas) if (GEN[t]) p.append('genre', t.toLowerCase().replace(/ /g, '_')); else p.append('tag', t); return p }
 async function trazDoBaka(l, extra = () => ({})) {
-  const por = new Map(); for (const x of l) { const s = x.series || x, i = s.source?.anilist?.id; if (!i || por.has(i) || conhecidas.has(i) || marcas[i] || DIA() - (vistos[i] ?? -999) < prazo()) continue; por.set(i, { caps: Math.floor(+s.total_chapters) || 0, ...extra(x) }) }
+  const por = new Map(); for (const x of l) { const s = x.series || x, i = s.source?.anilist?.id; if (!i || por.has(i) || conhecidas.has(i) || marcas[i] || DIA() - (vistos[i] ?? -999) < prazo()) continue; guardaBaka(i, s, true); if (!nomesSabidos()[i].e) { const l = (s.titles || []).filter(t => /^en/i.test(t.language || '')); const e = (l.find(t => t.is_primary) || l[0])?.title; if (e) sabe(i, { e }) } por.set(i, { caps: Math.floor(+s.total_chapters) || 0, ...extra(x) }) }
   const ids = [...por.keys()].slice(0, 45); if (!ids.length) return false; const d = await api(`query($i:[Int]){Page(perPage:50){media(id_in:$i){${CAMPOS}}}}`, { i: ids }); guarda(d.Page.media.map(m => ({ ...m, ...por.get(m.id) }))); return true }
 async function porMistura() {
   const tipos = tiposLidos(); if (!tipos.length || soAnime() || danger) return false; let base = refs.length ? refs.filter(r => r.type === 'MANGA').map(r => ({ i: r.id, t: titulo(r), w: 1 })) : amadas.filter(a => LIDA.includes(a.k) && !usadasMix.has(a.i));
@@ -66,9 +66,9 @@ function pintaSorte() {
   const l = monte(), x = S1.vez, v = S1.virada, foco = document.activeElement?.dataset?.f, muda = (k, val) => { S1[k] = val; S1.vez = null; novaCarta() }, est = estantes().filter(e => Object.values(marcas).some(a => a.f === 'Q' && naEstante(a, e.i)));
   const cat = est.length && S1.de === 'Q' ? el('select', { 'aria-label': 'Categoria', 'data-f': 'sorteCat', onchange: e => muda('cat', e.target.value) }, el('option', { value: '' }, 'Todas as categorias'), ...est.map(e => el('option', { value: e.i }, e.n))) : null; if (cat) cat.value = S1.cat;
   $('sorteOps').replaceChildren(...[planejadas().length && Object.values(marcas).some(a => a.f === 'Q') ? segmento([['Q', 'Meu Quero'], ['M', 'Planejadas no MyAnimeList']], S1.de, k => muda('de', k), 'De onde') : null, segmento([['', 'Tudo'], ['ver', 'Assistir'], ['ler', 'Ler']], S1.tipo, k => muda('tipo', k), 'Tipo'), cat].filter(Boolean));
-  $('sorteLugar').className = 'lugar ' + (!x ? 'vazia' : v ? 'virada' : 'pronta'); const b = $('sorteCarta'); b.disabled = !x; b.setAttribute('aria-label', !x ? 'Nenhuma carta' : v ? 'Ver a ficha de ' + x.a.t : 'Virar a carta'); b.onclick = viraSorte;
+  $('sorteLugar').className = 'lugar ' + (!x ? 'vazia' : v ? 'virada' : 'pronta'); const b = $('sorteCarta'); b.disabled = !x; b.setAttribute('aria-label', !x ? 'Nenhuma carta' : v ? 'Ver a ficha de ' + nomeDe(x.id, x.a.t) : 'Virar a carta'); b.onclick = viraSorte;
   if (v && x.a) b.querySelector('.capa').replaceChildren(el('img', { src: x.a.c, alt: '' }), el('span', { class: 'tipo ' + x.a.k }, TIPOS[x.a.k]));
-  const dias = x?.a?.d ? DIA() - Math.floor(x.a.d / 864e5) : 0; $('sorteNome').textContent = v ? x.a.t : '';
+  const dias = x?.a?.d ? DIA() - Math.floor(x.a.d / 864e5) : 0; $('sorteNome').textContent = v ? nomeDe(x.id, x.a.t) : '';
   $('sorteTxt').textContent = !x ? l.length ? 'Embaralhando.' : 'Nenhuma obra com essa escolha.' : v ? [(x.a.x || []).slice(0, 4).map(k => nomeTema(k).toLowerCase()).join(', '), dias > 1 ? `na sua lista há ${dias} dias` : ''].filter(Boolean).join('. ').replace(/^./, c => c.toUpperCase()) + '.' : `${l.length === 1 ? '1 obra' : l.length + ' obras'} no monte. ${toque ? 'Toque' : 'Clique'} na carta.`;
   $('sorteOutra').hidden = !v || l.length < 2; $('sorteFicha').hidden = !v; if (foco) [...$('dlgSorte').querySelectorAll('[data-f]')].find(e => e.dataset.f === foco)?.focus({ preventScroll: true }) }
 function ligaSorte() { $('sorteOutra').onclick = novaCarta; $('sorteFicha').onclick = fichaSorte; $('sorteFecha').onclick = () => $('dlgSorte').close() }

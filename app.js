@@ -27,7 +27,7 @@ const TAMANHO = { curta: 'Curta', media: 'Média', longa: 'Longa' }, FAMA = { fa
 const SIT = { FINISHED: 'Completa', RELEASING: 'Em andamento', NOT_YET_RELEASED: 'Ainda não saiu', CANCELLED: 'Cancelada', HIATUS: 'Em pausa' };
 const SELO = { Q: 'Na minha lista', X: 'Não gostei', K: 'Já vi' };
 const tipoDe = m => m.type === 'ANIME' ? (m.format === 'MOVIE' ? 'filme' : 'anime') : m.format === 'NOVEL' ? 'novel' : m.countryOfOrigin === 'KR' ? 'manhwa' : m.countryOfOrigin === 'CN' || m.countryOfOrigin === 'TW' ? 'manhua' : 'manga';
-const titulo = m => { const t = m.title, o = cfg.lingua === 'romaji' ? [t.romaji, t.english] : cfg.lingua === 'nativo' ? [t.native, t.romaji, t.english] : [t.english, t.romaji]; return o.find(Boolean) || t.native || 'Sem título' };
+const titulo = m => { const t = m.title, o = cfg.lingua === 'romaji' ? [t.romaji, t.english] : cfg.lingua === 'nativo' ? [t.native, t.romaji, t.english] : [nomeLegivel(m)]; return o.find(Boolean) || t.native || 'Sem título' };
 
 const vista = v => { document.body.dataset.vista = v };
 const movel = () => innerWidth <= 820;
@@ -69,8 +69,8 @@ function api(query, variables = {}, usaToken = false) {
       return j.data }
     throw new ErroApi('O AniList está ocupado. Tente de novo em um minuto.', 429) };
   const p = fila.then(vai, vai); fila = p.catch(() => { }); return p }
-const CAMPOS = 'id idMal type format status(version:2) countryOfOrigin episodes chapters isAdult averageScore popularity startDate{year} season seasonYear siteUrl description(asHtml:false) title{romaji english native} coverImage{extraLarge large} genres tags{name rank isMediaSpoiler} studios(isMain:true){nodes{name}} externalLinks{site url type} trailer{id site} relations{edges{relationType(version:2) node{id type format title{romaji english}}}}';
-const LEVE = 'id idMal type format countryOfOrigin title{romaji english} genres tags{name rank}';
+const CAMPOS = 'id idMal type format status(version:2) countryOfOrigin episodes chapters isAdult averageScore popularity startDate{year} season seasonYear siteUrl description(asHtml:false) title{romaji english native} coverImage{extraLarge large} genres tags{name rank isMediaSpoiler} studios(isMain:true){nodes{name}} externalLinks{site url type} trailer{id site} relations{edges{relationType(version:2) node{id type format title{romaji english}}}} synonyms';
+const LEVE = 'id idMal type format countryOfOrigin synonyms title{romaji english} genres tags{name rank}';
 
 /* ---------- perfil: transforma a lista em gosto ---------- */
 const enxuga = (m, w) => ({ i: m.id, t: titulo(m), k: tipoDe(m), w: +w.toFixed(2), g: m.genres, x: m.tags.filter(t => t.rank >= 50).slice(0, 14).map(t => [t.name, t.rank]) });
@@ -306,7 +306,7 @@ function pinta(L, i) {
   L.rap.replaceChildren(...(est !== 'virada' ? [] : m.fim ? [[m.fim, 'Desfazer']] : [['K', 'Já vi'], ['X', 'Não gostei']]).map(([f, n]) => el('button', { 'aria-label': n + ': ' + titulo(m), onclick() { sel = i; marca(m, f) } }, m.fim ? ic('volta') : null, n)));
   if (est === 'virada' && julga) L.rap.replaceChildren(...OPINIOES.map(([o, n]) => el('button', { 'aria-label': `${n}: ${titulo(m)}`, onclick() { sel = i; opina(m.id, o) } }, n)));
   if (tinha) (L.rap.querySelector('button') || L.btn).focus({ preventScroll: true }) }
-function desenhaGrade() { const g = $('grade'), total = mao.length || procurando ? QTD : 0; while (lugares.length > total) lugares.pop().li.remove(); while (lugares.length < total) { const L = lugar(lugares.length); lugares.push(L); g.append(L.li) } lugares.forEach(pinta) }
+function desenhaGrade() { nomeia(mao); const g = $('grade'), total = mao.length || procurando ? QTD : 0; while (lugares.length > total) lugares.pop().li.remove(); while (lugares.length < total) { const L = lugar(lugares.length); lugares.push(L); g.append(L.li) } lugares.forEach(pinta) }
 function desenha() {
   const foco = document.activeElement?.dataset?.i; $('girar').textContent = procurando ? 'Parar' : 'Girar'; $('giraNav').lastElementChild.textContent = procurando ? 'Parar' : 'Girar'; $('giraNav').classList.toggle('girando', procurando); mao.forEach(prepara);
   if (!cena) desenhaGrade(); const n = cena || soVerso ? 0 : fechadas().length; $('virar').hidden = !n; $('virar').textContent = n > 1 ? `Virar as ${n} prontas` : 'Virar a pronta';
@@ -448,7 +448,7 @@ if ('serviceWorker' in navigator) {
 
 /* ---------- início ---------- */
 (async () => {
-  ligaAjustes(); ligaDanger(); ligaSorte(); setTimeout(ligaElo); desenhaTemas(); aplicaPerfil(perfil); desenhaFiltro(); desenha(); leque(); const pede = new URLSearchParams(location.search).get('acao');
+  ligaAjustes(); ligaDanger(); ligaSorte(); setTimeout(ligaElo); setTimeout(nomesDasListas, 12000); desenhaTemas(); aplicaPerfil(perfil); desenhaFiltro(); desenha(); leque(); const pede = new URLSearchParams(location.search).get('acao');
   const h = new URLSearchParams(location.hash.slice(1)); if (h.get('access_token')) { poe('token', { t: h.get('access_token'), fim: Date.now() + (+h.get('expires_in') || 31536000) * 1000 }); history.replaceState(null, '', location.pathname); vista('inicio'); $('jeitos').scrollIntoView(); avisa('Lendo a sua lista.'); comeca(() => perfilAniList(null, true)); return }
   if (pede === 'arquivo' && 'caches' in self) { history.replaceState(null, '', location.pathname); const c = await caches.open('magnum-recebido'), f = []; for (const k of await c.keys()) { const x = await c.match(k); f.push(new File([await x.blob()], decodeURIComponent(x.headers.get('x-nome') || 'arquivo'))); await c.delete(k) } if (f.length) { recebe(f); return } }
   if (perfil) { setTimeout(atualizaSu, 9000); diz(`Pronto, ${perfil.nome}. Clique em Girar.`); if (pede === 'girar') girar(); if (pede === 'lista') tela('lista'); if (pede === 'sorteio') { tela('lista'); abreSorte() } if (['anilist', 'login'].includes(perfil.de) && Date.now() - perfil.quando > 432e5) perfilAniList(perfil.nome, perfil.de === 'login' && !!token()).then(p => { const l = mao; aplicaPerfil(p); mao = l }).catch(() => { }) } })();
