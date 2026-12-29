@@ -550,3 +550,7 @@ html[data-cartas=pequena] .rapidos{gap:5px}html[data-cartas=pequena] .rapidos bu
 .qr-elo{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:center;margin:6px 0 18px}.qr-arte{background:#fff;border-radius:8px;overflow:hidden}.qr-arte svg{display:block;width:100%;height:auto}
 .qr-elo code{display:block;margin:10px 0;font:600 16px/1.5 ui-monospace,Consolas,monospace;word-break:break-word;user-select:all;-webkit-user-select:all}.miudo{font-size:14px}
 @media(max-width:820px){.qr-elo{grid-template-columns:1fr}.qr-arte{max-width:260px}}
+/* atalho e convite da ligação, aviso de versão nova */
+.ic-elo{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17H4a1.500 1.500 0 0 1-1.500-1.500v-9A1.500 1.500 0 0 1 4 5h13a1.500 1.500 0 0 1 1.500 1.500V7M7 20.500h5'/%3E%3Crect x='15.500' y='10' width='6.500' height='11' rx='1.400'/%3E%3C/svg%3E")}
+.faixa{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:0 0 14px;padding:12px 16px;border:1px solid var(--jb);border-radius:10px;background:color-mix(in srgb,var(--jb) 13%,transparent)}.faixa[hidden]{display:none}.faixa p{margin:0;flex:1 1 260px}.modo-danger #faixaElo{display:none}
+@media(max-width:820px){#abreElo{order:2;margin:0}.faixa p{flex-basis:100%}}

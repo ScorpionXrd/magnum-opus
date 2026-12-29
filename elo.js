@@ -99,7 +99,7 @@ async function andaElo(forca) {
   if (!elo() || !EL.chaves) return; if (EL.indo) { EL.denovo = true; return } if (!redesLidas().length) { pintaElo(); return } EL.indo = true;
   try { let n = 0; while (junta() && n++ < 3); await publica(forca); EL.erro = '' } catch (e) { EL.erro = e.message || 'falha' } finally { EL.indo = false; EL.quieto = false; pintaElo(); if (EL.denovo) { EL.denovo = false; agendaElo(800) } } }
 /* chamado pelo poe() a cada gravação */
-function mudouDado(k) { if (EL.quieto || !['marcas', 'estantes', 'mal', 'mihon', 'suwa', 'cfg', 'perfil', 'envios', 'vistos'].includes(k)) return; agendaElo(k === 'vistos' ? 9000 : 4000) }
+function mudouDado(k) { if (['elo', 'perfil', 'marcas'].includes(k)) setTimeout(chamaElo); if (EL.quieto || !['marcas', 'estantes', 'mal', 'mihon', 'suwa', 'cfg', 'perfil', 'envios', 'vistos'].includes(k)) return; agendaElo(k === 'vistos' ? 9000 : 4000) }
 
 /* ---------- ligar e desligar ---------- */
 const nomeAparelho = () => { const u = navigator.userAgent, b = /OPR\//.test(u) ? 'Opera' : /Edg\//.test(u) ? 'Edge' : /SamsungBrowser/.test(u) ? 'Samsung Internet' : /Firefox/.test(u) ? 'Firefox' : /Chrome/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : ''; return (/android|iphone/i.test(u) ? 'Celular' : /ipad|tablet/i.test(u) ? 'Tablet' : 'Computador') + (b ? ` (${b})` : '') };
@@ -108,7 +108,11 @@ function paraElo() { clearTimeout(EL.relogio); EL.relogio = 0; for (const x of [
 async function criaElo(c) { paraElo(); EL.quieto = true; poe('elosom', null); poe('elo', { c, id: [...crypto.getRandomValues(new Uint8Array(6))].map(x => (x % 36).toString(36)).join('') }); EL.quieto = false; await comecaElo() }
 async function largaElo() { const e = elo(); if (e && EL.chaves) for (let i = 0; i < (e.partes || 1); i++) { const v = Math.max(Date.now(), (e.v || 0) + 1000), ev = EloBase.assina(EL.chaves.sk, { kind: 30078, created_at: Math.floor(v / 1000), tags: [['d', `mo:${e.id}:${i}`]], content: JSON.stringify({ v, i, n: 0 }) }); for (const x of redesLidas()) x.ws.send(JSON.stringify(['EVENT', ev])) } await espera(500); paraElo(); EL.quieto = true; poe('elo', null); poe('elosom', null); EL.quieto = false }
 function convidaElo(c) { EL.convite = c; const ja = elo(); if (ja?.c === c) { diz('Este aparelho já está nessa ligação.'); EL.convite = ''; return } $('eloTexto').textContent = (ja ? 'Este aparelho já tem outra ligação, que será trocada por esta. ' : '') + 'As marcações, listas, categorias e cartas já mostradas dos dois aparelhos vão se juntar. Só aceite se o código for seu.'; $('dlgElo').showModal() }
+const abreElo = () => { painel = 'aparelhos'; vendo = ''; tela('perfil'); desenhaAjustes() };
+/* atalho no topo e convite na mesa, enquanto não houver ligação */
+function chamaElo() { const on = !!elo(); $('nomeElo').textContent = on ? 'Aparelhos' : noCelular ? 'Ligar computador' : 'Ligar celular'; $('abreElo').setAttribute('aria-label', $('nomeElo').textContent); $('faixaTexto').textContent = `Usa o Magnum Opus também no ${noCelular ? 'computador' : 'celular'}? Ligue os dois e as listas e cartas deixam de se repetir.`; $('faixaElo').hidden = on || le('semelo', false) || !perfil && !Object.keys(marcas).length }
 function ligaElo() {
+  $('abreElo').onclick = $('faixaLiga').onclick = abreElo; $('faixaFecha').onclick = () => { poe('semelo', true); chamaElo() }; chamaElo();
   $('eloNao').onclick = () => $('dlgElo').close(); $('eloSim').onclick = async () => { const c = EL.convite; $('dlgElo').close(); diz('Ligando os aparelhos.'); await criaElo(c); if (elo()) diz('Aparelhos ligados. As listas chegam em alguns segundos.'); pintaElo() };
   document.addEventListener('visibilitychange', () => { if (!elo() || !EL.chaves) return; if (document.hidden) { if (EL.relogio) { clearTimeout(EL.relogio); EL.relogio = 0; andaElo() } } else for (const x of EL.redes.values()) if (!x.ws) x.vai() });
   addEventListener('hashchange', veHash); veHash(); comecaElo() }

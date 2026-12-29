@@ -402,7 +402,7 @@ $('semPerfil').onclick = () => { vista('mesa'); girar() };
 $('comecar').onclick = () => { $('jeitos').scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth' }); if (innerWidth > 820) $('uAni').focus({ preventScroll: true }); else $('tJeitos').focus({ preventScroll: true }) };
 $('marca').onclick = () => { if (tocaMarca()) return; if (!perfil && !danger) vista('inicio') };
 const CLIENTE = String(self.MAGNUM_CONFIG?.anilistClientId || '').replace(/\D/g, ''); $('entrar').hidden = !CLIENTE; $('entrar').onclick = () => { location.href = `https://anilist.co/api/v2/oauth/authorize?client_id=${CLIENTE}&response_type=token` };
-$('abrePerfil').onclick = () => tela('perfil');
+$('abrePerfil').onclick = () => tela('perfil'); $('faixaRecarrega').onclick = () => location.reload();
 document.querySelectorAll('#navega [data-tela]').forEach(b => b.onclick = () => tela(b.dataset.tela)); $('giraNav').onclick = () => $('girar').click();
 $('abreLista').onclick = () => tela('lista'); $('fechaLista').onclick = () => $('dlgLista').close();
 $('abreTemas').onclick = () => $('dlgTemas').showModal(); $('fechaTemas').onclick = () => $('dlgTemas').close();
@@ -441,7 +441,10 @@ async function leque() {
     const poeCapa = async x => { const i = el('img', { alt: '', src: l[n++ % l.length] }); await i.decode(); x.capa.replaceChildren(i); x.e.classList.add('vira') };
     for (const i of [2, 1, 3]) { await espera(550); await poeCapa(g[i]) }
     while (document.body.dataset.vista === 'inicio' && !quieto() && n < 40) { await espera(3200); if (document.hidden) continue; const x = sorteia(g); if (x.e.classList.contains('vira')) x.e.classList.remove('vira'); else await poeCapa(x) } } catch { } }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+if ('serviceWorker' in navigator) {
+  // com o aplicativo aberto há dias, procura versão nova e avisa
+  const tinha = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').then(g => { const olha = () => { if (!document.hidden) g.update().catch(() => { }) }; document.addEventListener('visibilitychange', olha); setInterval(olha, 18e5) }).catch(() => { });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha) $('faixaNova').hidden = false }) }
 
 /* ---------- início ---------- */
 (async () => {
